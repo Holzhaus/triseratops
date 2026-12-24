@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["MarkerType"],"fn":["take_bool","take_position","write_markers","write_markers_mp4"],"struct":["Marker","Markers"]};
+window.SIDEBAR_ITEMS = {"enum":["MarkerType"],"fn":["write_markers","write_markers_mp4"],"struct":["Marker","Markers"]};

@@ -22,7 +22,7 @@
 <a href=#22 id=22 data-nosnippet>22</a>};
 <a href=#23 id=23 data-nosnippet>23</a><span class="kw">use </span><span class="kw">super</span>::util::{take_color, take_version, write_color, write_version};
 <a href=#24 id=24 data-nosnippet>24</a><span class="kw">use </span><span class="kw">crate</span>::error::Error;
-<a href=#25 id=25 data-nosnippet>25</a><span class="kw">use </span><span class="kw">crate</span>::util::{NULL, Res, take_utf8};
+<a href=#25 id=25 data-nosnippet>25</a><span class="kw">use </span><span class="kw">crate</span>::util::{NULL, Res, parse_all, take_utf8};
 <a href=#26 id=26 data-nosnippet>26</a><span class="kw">use </span>base64::Engine;
 <a href=#27 id=27 data-nosnippet>27</a><span class="kw">use </span>nom::Parser;
 <a href=#28 id=28 data-nosnippet>28</a><span class="kw">use </span>nom::error::ParseError;
@@ -155,7 +155,7 @@
 <a href=#155 id=155 data-nosnippet>155</a>    <span class="kw">const </span>NAME: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str = <span class="string">"Serato Markers2"</span>;
 <a href=#156 id=156 data-nosnippet>156</a>
 <a href=#157 id=157 data-nosnippet>157</a>    <span class="kw">fn </span>parse(input: <span class="kw-2">&amp;</span>[u8]) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="self">Self</span>, Error&gt; {
-<a href=#158 id=158 data-nosnippet>158</a>        <span class="kw">let </span>(<span class="kw">_</span>, autotags) = nom::combinator::all_consuming(take_markers2).parse(input)<span class="question-mark">?</span>;
+<a href=#158 id=158 data-nosnippet>158</a>        <span class="kw">let </span>autotags = parse_all(take_markers2, input)<span class="question-mark">?</span>;
 <a href=#159 id=159 data-nosnippet>159</a>        <span class="prelude-val">Ok</span>(autotags)
 <a href=#160 id=160 data-nosnippet>160</a>    }
 <a href=#161 id=161 data-nosnippet>161</a>
@@ -219,12 +219,12 @@
 <a href=#219 id=219 data-nosnippet>219</a></span>}
 <a href=#220 id=220 data-nosnippet>220</a>
 <a href=#221 id=221 data-nosnippet>221</a><span class="doccomment">/// Returns a nullbyte from the input slice (non-consuming).
-<a href=#222 id=222 data-nosnippet>222</a></span><span class="kw">pub fn </span>peek_nullbyte(input: <span class="kw-2">&amp;</span>[u8]) -&gt; Res&lt;<span class="kw-2">&amp;</span>[u8], <span class="kw-2">&amp;</span>[u8]&gt; {
+<a href=#222 id=222 data-nosnippet>222</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>peek_nullbyte(input: <span class="kw-2">&amp;</span>[u8]) -&gt; Res&lt;<span class="kw-2">&amp;</span>[u8], <span class="kw-2">&amp;</span>[u8]&gt; {
 <a href=#223 id=223 data-nosnippet>223</a>    nom::combinator::peek(nom::bytes::complete::tag(<span class="kw-2">&amp;</span><span class="string">b"\0"</span>[..])).parse(input)
 <a href=#224 id=224 data-nosnippet>224</a>}
 <a href=#225 id=225 data-nosnippet>225</a>
 <a href=#226 id=226 data-nosnippet>226</a><span class="doccomment">/// Returns a nullbyte or newline character from the input slice (non-consuming).
-<a href=#227 id=227 data-nosnippet>227</a></span><span class="kw">pub fn </span>peek_newline_or_nullbyte(input: <span class="kw-2">&amp;</span>[u8]) -&gt; Res&lt;<span class="kw-2">&amp;</span>[u8], <span class="kw-2">&amp;</span>[u8]&gt; {
+<a href=#227 id=227 data-nosnippet>227</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>peek_newline_or_nullbyte(input: <span class="kw-2">&amp;</span>[u8]) -&gt; Res&lt;<span class="kw-2">&amp;</span>[u8], <span class="kw-2">&amp;</span>[u8]&gt; {
 <a href=#228 id=228 data-nosnippet>228</a>    nom::combinator::peek(nom::branch::alt((
 <a href=#229 id=229 data-nosnippet>229</a>        nom::bytes::complete::tag(<span class="kw-2">&amp;</span><span class="string">b"\n"</span>[..]),
 <a href=#230 id=230 data-nosnippet>230</a>        nom::bytes::complete::tag(<span class="kw-2">&amp;</span><span class="string">b"\0"</span>[..]),

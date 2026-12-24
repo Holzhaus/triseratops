@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["decode","encode","take","take_color","take_u32","write","write_color","write_u32"]};
+window.SIDEBAR_ITEMS = {"fn":["decode","encode","write","write_color","write_u32"]};
