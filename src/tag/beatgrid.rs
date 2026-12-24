@@ -69,8 +69,8 @@ pub struct Beatgrid {
     /// If this is `None`, [`non_terminal_markers`](Self::non_terminal_markers) has to be empty, too.
     /// Otherwise, writing the tag fails with [`Error::MissingTerminalMarker`].
     pub terminal_marker: Option<TerminalMarker>,
-    /// A single footer byte that is apparently random (?).
-    pub footer: u8,
+    /// A single footer byte that is apparently random (?), or `None` if the tag ends without one.
+    pub footer: Option<u8>,
 }
 
 impl Tag for Beatgrid {
@@ -167,7 +167,8 @@ fn test_take_markers() {
 fn take_beatgrid(input: &[u8]) -> Res<&[u8], Beatgrid> {
     let (input, version) = take_version(input)?;
     let (input, (non_terminal_markers, terminal_marker)) = take_markers(input)?;
-    let (input, footer) = nom::number::complete::u8(input)?;
+    // Some files lack the footer byte.
+    let (input, footer) = nom::combinator::opt(nom::number::complete::u8).parse(input)?;
 
     let beatgrid = Beatgrid {
         version,
@@ -213,7 +214,9 @@ pub fn write_beatgrid(writer: &mut impl io::Write, beatgrid: &Beatgrid) -> Resul
     if let Some(marker) = &beatgrid.terminal_marker {
         bytes_written += write_terminal_marker(writer, marker)?;
     }
-    bytes_written += writer.write(&[beatgrid.footer])?;
+    if let Some(footer) = beatgrid.footer {
+        bytes_written += writer.write(&[footer])?;
+    }
     Ok(bytes_written)
 }
 
@@ -226,7 +229,7 @@ fn test_write_beatgrid_missing_terminal_marker() {
             beats_till_next_marker: 4,
         }],
         terminal_marker: None,
-        footer: 0,
+        footer: None,
     };
     let mut output = Vec::new();
     assert!(matches!(
