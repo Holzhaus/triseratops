@@ -16,7 +16,7 @@
 <a href=#16 id=16 data-nosnippet>16</a><span class="kw">use </span>std::io;
 <a href=#17 id=17 data-nosnippet>17</a>
 <a href=#18 id=18 data-nosnippet>18</a><span class="doccomment">/// Returns a `Color` struct parsed from the first 3 input bytes.
-<a href=#19 id=19 data-nosnippet>19</a></span><span class="kw">pub fn </span>take_color(input: <span class="kw-2">&amp;</span>[u8]) -&gt; Res&lt;<span class="kw-2">&amp;</span>[u8], Color&gt; {
+<a href=#19 id=19 data-nosnippet>19</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>take_color(input: <span class="kw-2">&amp;</span>[u8]) -&gt; Res&lt;<span class="kw-2">&amp;</span>[u8], Color&gt; {
 <a href=#20 id=20 data-nosnippet>20</a>    <span class="kw">let </span>(input, bytes) = nom::bytes::complete::take(<span class="number">3usize</span>)(input)<span class="question-mark">?</span>;
 <a href=#21 id=21 data-nosnippet>21</a>    <span class="kw">let </span>(bytes, red) = nom::number::complete::u8(bytes)<span class="question-mark">?</span>;
 <a href=#22 id=22 data-nosnippet>22</a>    <span class="kw">let </span>(bytes, green) = nom::number::complete::u8(bytes)<span class="question-mark">?</span>;
@@ -51,13 +51,13 @@
 <a href=#51 id=51 data-nosnippet>51</a>    <span class="macro">assert!</span>(take_color(<span class="kw-2">&amp;</span>[<span class="number">0xAB</span>, <span class="number">0xCD</span>]).is_err());
 <a href=#52 id=52 data-nosnippet>52</a>}
 <a href=#53 id=53 data-nosnippet>53</a>
-<a href=#54 id=54 data-nosnippet>54</a><span class="kw">pub fn </span>write_color(writer: <span class="kw-2">&amp;mut </span><span class="kw">impl </span>io::Write, color: Color) -&gt; <span class="prelude-ty">Result</span>&lt;usize, Error&gt; {
+<a href=#54 id=54 data-nosnippet>54</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>write_color(writer: <span class="kw-2">&amp;mut </span><span class="kw">impl </span>io::Write, color: Color) -&gt; <span class="prelude-ty">Result</span>&lt;usize, Error&gt; {
 <a href=#55 id=55 data-nosnippet>55</a>    <span class="kw">let </span>Color { blue, green, red } = color;
 <a href=#56 id=56 data-nosnippet>56</a>    <span class="prelude-val">Ok</span>(writer.write(<span class="kw-2">&amp;</span>[red, green, blue])<span class="question-mark">?</span>)
 <a href=#57 id=57 data-nosnippet>57</a>}
 <a href=#58 id=58 data-nosnippet>58</a>
 <a href=#59 id=59 data-nosnippet>59</a><span class="doccomment">/// Returns a `Version` struct parsed from the first 2 input bytes.
-<a href=#60 id=60 data-nosnippet>60</a></span><span class="kw">pub fn </span>take_version(input: <span class="kw-2">&amp;</span>[u8]) -&gt; Res&lt;<span class="kw-2">&amp;</span>[u8], Version&gt; {
+<a href=#60 id=60 data-nosnippet>60</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>take_version(input: <span class="kw-2">&amp;</span>[u8]) -&gt; Res&lt;<span class="kw-2">&amp;</span>[u8], Version&gt; {
 <a href=#61 id=61 data-nosnippet>61</a>    <span class="kw">let </span>(input, version) = take(<span class="number">2usize</span>)(input)<span class="question-mark">?</span>;
 <a href=#62 id=62 data-nosnippet>62</a>    <span class="prelude-val">Ok</span>((
 <a href=#63 id=63 data-nosnippet>63</a>        input,
@@ -81,7 +81,7 @@
 <a href=#81 id=81 data-nosnippet>81</a>    <span class="macro">assert!</span>(take_version(<span class="kw-2">&amp;</span>[<span class="number">0x0A</span>]).is_err());
 <a href=#82 id=82 data-nosnippet>82</a>}
 <a href=#83 id=83 data-nosnippet>83</a>
-<a href=#84 id=84 data-nosnippet>84</a><span class="kw">pub fn </span>write_version(writer: <span class="kw-2">&amp;mut </span><span class="kw">impl </span>io::Write, version: Version) -&gt; <span class="prelude-ty">Result</span>&lt;usize, Error&gt; {
+<a href=#84 id=84 data-nosnippet>84</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>write_version(writer: <span class="kw-2">&amp;mut </span><span class="kw">impl </span>io::Write, version: Version) -&gt; <span class="prelude-ty">Result</span>&lt;usize, Error&gt; {
 <a href=#85 id=85 data-nosnippet>85</a>    <span class="kw">let </span>Version { major, minor } = version;
 <a href=#86 id=86 data-nosnippet>86</a>    <span class="prelude-val">Ok</span>(writer.write(<span class="kw-2">&amp;</span>[major, minor])<span class="question-mark">?</span>)
 <a href=#87 id=87 data-nosnippet>87</a>}
