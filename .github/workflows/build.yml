@@ -4,58 +4,58 @@ on: [push, pull_request]
 permissions: {}
 
 jobs:
-    cargo-toml-features:
-        name: Generate Feature Combinations
-        runs-on: ubuntu-latest
-        permissions:
-            contents: read
-        outputs:
-            feature-combinations: ${{ steps.cargo-toml-features.outputs.feature-combinations }}
-        steps:
-            - name: Check out repository
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-              with:
-                  persist-credentials: false
-            - name: Determine Cargo Features
-              id: cargo-toml-features
-              uses: Holzhaus/cargo-toml-features-action@3afa751aae4071b2d1ca1c5fa42528a351c995f4
+  cargo-toml-features:
+    name: Generate Feature Combinations
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      feature-combinations: ${{ steps.cargo-toml-features.outputs.feature-combinations }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Determine Cargo Features
+        id: cargo-toml-features
+        uses: Holzhaus/cargo-toml-features-action@3afa751aae4071b2d1ca1c5fa42528a351c995f4
 
-    build:
-        needs: cargo-toml-features
-        runs-on: ubuntu-latest
-        permissions:
-            contents: read
-        strategy:
-            matrix:
-                features: ${{ fromJson(needs.cargo-toml-features.outputs.feature-combinations) }}
+  build:
+    needs: cargo-toml-features
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        features: ${{ fromJson(needs.cargo-toml-features.outputs.feature-combinations) }}
+    env:
+      CRATE_FEATURES: ${{ join(matrix.features, ',') }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Print Rust version
+        run: rustc -vV
+      - name: Build Package
+        run: |  # zizmor: ignore[use-trusted-publishing]
+          cargo publish --dry-run --locked --no-default-features --features "${CRATE_FEATURES}"
+      - name: Run Tests
+        run: cargo test --locked --no-default-features --features "${CRATE_FEATURES}"
+      - name: Run Benchmark
+        run: cargo bench --locked --no-default-features --features "${CRATE_FEATURES}"
+      - name: Generate Documentation
+        run: cargo doc --no-deps --locked --no-default-features --features "${CRATE_FEATURES}"
+
+  # The matrix jobs are named after the features, so only this job can be a required status check.
+  result:
+    name: Build and test
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check that all feature combinations succeeded
+        run: test "${RESULT}" = success
         env:
-            CRATE_FEATURES: ${{ join(matrix.features, ',') }}
-        steps:
-            - name: Check out repository
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-              with:
-                  persist-credentials: false
-            - name: Print Rust version
-              run: rustc -vV
-            - name: Build Package
-              run: | # zizmor: ignore[use-trusted-publishing]
-                  cargo publish --dry-run --locked --no-default-features --features "${CRATE_FEATURES}"
-            - name: Run Tests
-              run: cargo test --locked --no-default-features --features "${CRATE_FEATURES}"
-            - name: Run Benchmark
-              run: cargo bench --locked --no-default-features --features "${CRATE_FEATURES}"
-            - name: Generate Documentation
-              run: cargo doc --no-deps --locked --no-default-features --features "${CRATE_FEATURES}"
-
-    # The matrix jobs are named after the features, so only this job can be a required status check.
-    result:
-        name: Build and test
-        needs: build
-        if: always()
-        runs-on: ubuntu-latest
-        permissions: {}
-        steps:
-            - name: Check that all feature combinations succeeded
-              run: test "${RESULT}" = success
-              env:
-                  RESULT: ${{ needs.build.result }}
+          RESULT: ${{ needs.build.result }}
