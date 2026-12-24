@@ -9,6 +9,7 @@ license = "MPL-2.0"
 keywords = ["serato", "dj", "tag", "database", "parser"]
 categories = ["parser-implementations"]
 edition = "2024"
+exclude = [".*", "/release-plz.toml", "/renovate.json"]
 
 [dependencies]
 nom = "7"
