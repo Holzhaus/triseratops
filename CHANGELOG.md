@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.0](https://github.com/Holzhaus/triseratops/compare/v0.0.3...v0.1.0) - 2026-12-24
+
+### License
+
+- Relicense from AGPL 3.0 to MPL 2.0
+
+### Dependencies
+
+- Update `base64` to 0.22
+- Update `thiserror` to 2
+
+### Miscellaneous
+
+- Update to Rust edition 2024, which requires Rust 1.85 or newer
+
 ## [0.0.3] - 2023-11-30
 
 ### Bug Fixes
