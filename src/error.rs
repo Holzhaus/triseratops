@@ -26,7 +26,7 @@ pub enum Error {
     /// Represents an generic parse error.
     #[error("Nom parse error")]
     VerboseParseError {
-        errors: Vec<(Vec<u8>, nom::error::VerboseErrorKind)>,
+        errors: Vec<(Vec<u8>, nom_language::error::VerboseErrorKind)>,
     },
 
     /// Represents decode error.
@@ -58,13 +58,15 @@ pub enum Error {
     IOError(#[from] std::io::Error),
 }
 
-fn map_err(item: (&[u8], nom::error::VerboseErrorKind)) -> (Vec<u8>, nom::error::VerboseErrorKind) {
+fn map_err(
+    item: (&[u8], nom_language::error::VerboseErrorKind),
+) -> (Vec<u8>, nom_language::error::VerboseErrorKind) {
     let (data, kind) = item;
     (data.to_owned(), kind)
 }
 
-impl From<nom::Err<nom::error::VerboseError<&[u8]>>> for Error {
-    fn from(e: nom::Err<nom::error::VerboseError<&[u8]>>) -> Self {
+impl From<nom::Err<nom_language::error::VerboseError<&[u8]>>> for Error {
+    fn from(e: nom::Err<nom_language::error::VerboseError<&[u8]>>) -> Self {
         match e {
             nom::Err::Error(err) => {
                 let errors = err.errors.into_iter().map(map_err).collect();

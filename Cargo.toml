@@ -12,7 +12,8 @@ edition = "2024"
 exclude = [".*", "/release-plz.toml", "/renovate.json"]
 
 [dependencies]
-nom = "7"
+nom = "8"
+nom-language = "0.1"
 base64 = "0.23"
 thiserror = "2"
 

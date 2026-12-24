@@ -10,7 +10,7 @@
 
 use nom::bytes::complete::take_until;
 
-pub(crate) type Res<T, U> = nom::IResult<T, U, nom::error::VerboseError<T>>;
+pub(crate) type Res<T, U> = nom::IResult<T, U, nom_language::error::VerboseError<T>>;
 
 pub(crate) const NULL: &[u8] = &[0x00];
 

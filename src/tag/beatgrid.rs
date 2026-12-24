@@ -13,6 +13,7 @@ use super::generic::Version;
 use super::util::{take_version, write_version};
 use crate::error::Error;
 use crate::util::Res;
+use nom::Parser;
 use std::io;
 
 /// Represents the terminal beatgrid marker in the `Serato BeatGrid` tag.
@@ -71,7 +72,7 @@ impl Tag for Beatgrid {
     const NAME: &'static str = "Serato BeatGrid";
 
     fn parse(input: &[u8]) -> Result<Self, Error> {
-        let (_, autotags) = nom::combinator::all_consuming(take_beatgrid)(input)?;
+        let (_, autotags) = nom::combinator::all_consuming(take_beatgrid).parse(input)?;
         Ok(autotags)
     }
 
@@ -94,7 +95,7 @@ impl mp4::MP4Tag for Beatgrid {
 /// This is necessary to get the number of *non*-terminal beatgrid markers (in contrast to *all* markers).
 fn take_non_terminal_marker_count(input: &[u8]) -> Res<&[u8], u32> {
     let (input, count) =
-        nom::combinator::verify(nom::number::complete::be_u32, |x: &u32| x > &0u32)(input)?;
+        nom::combinator::verify(nom::number::complete::be_u32, |x: &u32| x > &0u32).parse(input)?;
     Ok((input, count - 1))
 }
 
@@ -136,7 +137,8 @@ fn take_terminal_marker(input: &[u8]) -> Res<&[u8], TerminalMarker> {
 fn take_beatgrid(input: &[u8]) -> Res<&[u8], Beatgrid> {
     let (input, version) = take_version(input)?;
     let (input, non_terminal_markers) =
-        nom::multi::length_count(take_non_terminal_marker_count, take_non_terminal_marker)(input)?;
+        nom::multi::length_count(take_non_terminal_marker_count, take_non_terminal_marker)
+            .parse(input)?;
     let (input, terminal_marker) = take_terminal_marker(input)?;
     let (input, footer) = nom::number::complete::u8(input)?;
 

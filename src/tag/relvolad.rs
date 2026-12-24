@@ -13,6 +13,7 @@ use super::generic::Version;
 use super::util::{take_version, write_version};
 use crate::error::Error;
 use crate::util::Res;
+use nom::Parser;
 use std::io;
 
 /// Represents the  `Serato RelVolAd` tag.
@@ -44,7 +45,7 @@ impl Tag for RelVolAd {
     const NAME: &'static str = "Serato RelVolAd";
 
     fn parse(input: &[u8]) -> Result<Self, Error> {
-        let (_, overview) = nom::combinator::all_consuming(take_relvolad)(input)?;
+        let (_, overview) = nom::combinator::all_consuming(take_relvolad).parse(input)?;
         Ok(overview)
     }
 

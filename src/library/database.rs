@@ -8,6 +8,7 @@
 
 use crate::error::Error;
 use crate::util::Res;
+use nom::Parser;
 use std::path::PathBuf;
 
 pub type Path = String;
@@ -106,15 +107,15 @@ fn take_field_length(input: &[u8]) -> Res<&[u8], u32> {
 }
 
 fn take_field_content(input: &[u8]) -> Res<&[u8], &[u8]> {
-    nom::multi::length_data(take_field_length)(input)
+    nom::multi::length_data(take_field_length).parse(input)
 }
 
 fn take_u16_bytes(input: &[u8]) -> Res<&[u8], Vec<u16>> {
-    nom::multi::many0(nom::number::complete::be_u16)(input)
+    nom::multi::many0(nom::number::complete::be_u16).parse(input)
 }
 
 fn parse_u16_text(input: &[u8]) -> Res<&[u8], String> {
-    let (input, bytes) = nom::combinator::all_consuming(take_u16_bytes)(input)?;
+    let (input, bytes) = nom::combinator::all_consuming(take_u16_bytes).parse(input)?;
     let text = std::char::decode_utf16(bytes)
         .map(|r| r.unwrap_or(std::char::REPLACEMENT_CHARACTER))
         .collect::<String>();
@@ -130,7 +131,7 @@ fn parse_bool(input: &[u8]) -> Res<&[u8], bool> {
 fn parse_field<'a>(input: &'a [u8], name: &[u8], field_type: u8) -> Res<&'a [u8], Field> {
     match field_type {
         FIELD_BOOL => {
-            let (input, value) = nom::combinator::all_consuming(parse_bool)(input)?;
+            let (input, value) = nom::combinator::all_consuming(parse_bool).parse(input)?;
             let field = match name {
                 b"bgl" => Field::BeatgridLocked(value),
                 b"mis" => Field::Missing(value),
@@ -154,7 +155,7 @@ fn parse_field<'a>(input: &'a [u8], name: &[u8], field_type: u8) -> Res<&'a [u8]
         }
         FIELD_U16 => {
             let (input, value) =
-                nom::combinator::all_consuming(nom::number::complete::be_u16)(input)?;
+                nom::combinator::all_consuming(nom::number::complete::be_u16).parse(input)?;
             let field = Field::UnknownU16Field {
                 name: name.to_owned(),
                 value,
@@ -164,7 +165,7 @@ fn parse_field<'a>(input: &'a [u8], name: &[u8], field_type: u8) -> Res<&'a [u8]
         }
         FIELD_U32 => {
             let (input, value) =
-                nom::combinator::all_consuming(nom::number::complete::be_u32)(input)?;
+                nom::combinator::all_consuming(nom::number::complete::be_u32).parse(input)?;
             let field = match name {
                 b"add" => Field::DateAdded(value),
                 b"tme" => Field::FileTime(value),
@@ -223,7 +224,7 @@ fn parse_field<'a>(input: &'a [u8], name: &[u8], field_type: u8) -> Res<&'a [u8]
             Ok((input, field))
         }
         FIELD_CONTAINER => {
-            let (input, fields) = nom::combinator::all_consuming(take_fields)(input)?;
+            let (input, fields) = nom::combinator::all_consuming(take_fields).parse(input)?;
             let field = match name {
                 b"srt" => Field::Sorting(fields),
                 b"trk" => Field::Track(fields),
@@ -236,7 +237,7 @@ fn parse_field<'a>(input: &'a [u8], name: &[u8], field_type: u8) -> Res<&'a [u8]
             Ok((input, field))
         }
         FIELD_CONTAINER_R => {
-            let (input, fields) = nom::combinator::all_consuming(take_fields)(input)?;
+            let (input, fields) = nom::combinator::all_consuming(take_fields).parse(input)?;
             let field = Field::UnknownContainerRField {
                 name: name.to_owned(),
                 fields,
@@ -274,10 +275,10 @@ fn take_field(input: &[u8]) -> Res<&[u8], Field> {
 }
 
 fn take_fields(input: &[u8]) -> Res<&[u8], Vec<Field>> {
-    nom::multi::many1(take_field)(input)
+    nom::multi::many1(take_field).parse(input)
 }
 
 pub fn parse(input: &[u8]) -> Result<Vec<Field>, Error> {
-    let (_, fields) = nom::combinator::all_consuming(take_fields)(input)?;
+    let (_, fields) = nom::combinator::all_consuming(take_fields).parse(input)?;
     Ok(fields)
 }

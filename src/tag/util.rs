@@ -12,6 +12,7 @@ use super::color::Color;
 use super::generic::Version;
 use crate::error::Error;
 use crate::util::Res;
+use nom::Parser;
 use nom::bytes::complete::take;
 use std::io;
 
@@ -20,7 +21,7 @@ pub(crate) fn take_color(input: &[u8]) -> Res<&[u8], Color> {
     let (input, bytes) = nom::bytes::complete::take(3usize)(input)?;
     let (bytes, red) = nom::number::complete::u8(bytes)?;
     let (bytes, green) = nom::number::complete::u8(bytes)?;
-    let (_, blue) = nom::combinator::all_consuming(nom::number::complete::u8)(bytes)?;
+    let (_, blue) = nom::combinator::all_consuming(nom::number::complete::u8).parse(bytes)?;
     Ok((input, Color { red, green, blue }))
 }
 

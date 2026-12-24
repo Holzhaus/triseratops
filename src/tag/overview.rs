@@ -15,6 +15,7 @@ use super::generic::Version;
 use super::util::{take_version, write_version};
 use crate::error::Error;
 use crate::util::Res;
+use nom::Parser;
 use std::io;
 
 /// Represents the `Serato Overview` tag.
@@ -45,7 +46,7 @@ impl Tag for Overview {
     const NAME: &'static str = "Serato Overview";
 
     fn parse(input: &[u8]) -> Result<Self, Error> {
-        let (_, overview) = nom::combinator::all_consuming(take_overview)(input)?;
+        let (_, overview) = nom::combinator::all_consuming(take_overview).parse(input)?;
         Ok(overview)
     }
 
@@ -89,7 +90,7 @@ fn test_take_chunk() {
 
 /// Returns a vector of 16-byte vectors of data parsed from the input slice.
 fn take_chunks(input: &[u8]) -> Res<&[u8], Vec<Vec<u8>>> {
-    nom::multi::many1(take_chunk)(input)
+    nom::multi::many1(take_chunk).parse(input)
 }
 
 /// Returns an [`Overview` struct](Overview) parsed from the input slice.

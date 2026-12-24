@@ -24,6 +24,7 @@ use super::util::{take_color, take_version, write_color, write_version};
 use crate::error::Error;
 use crate::util::{NULL, Res, take_utf8};
 use base64::Engine;
+use nom::Parser;
 use nom::error::ParseError;
 use std::io;
 use std::io::Cursor;
@@ -154,7 +155,7 @@ impl Tag for Markers2 {
     const NAME: &'static str = "Serato Markers2";
 
     fn parse(input: &[u8]) -> Result<Self, Error> {
-        let (_, autotags) = nom::combinator::all_consuming(take_markers2)(input)?;
+        let (_, autotags) = nom::combinator::all_consuming(take_markers2).parse(input)?;
         Ok(autotags)
     }
 
@@ -219,22 +220,24 @@ fn is_base64(chr: u8) -> bool {
 
 /// Returns a nullbyte from the input slice (non-consuming).
 pub fn peek_nullbyte(input: &[u8]) -> Res<&[u8], &[u8]> {
-    nom::combinator::peek(nom::bytes::complete::tag(b"\0"))(input)
+    nom::combinator::peek(nom::bytes::complete::tag(&b"\0"[..])).parse(input)
 }
 
 /// Returns a nullbyte or newline character from the input slice (non-consuming).
 pub fn peek_newline_or_nullbyte(input: &[u8]) -> Res<&[u8], &[u8]> {
     nom::combinator::peek(nom::branch::alt((
-        nom::bytes::complete::tag(b"\n"),
-        nom::bytes::complete::tag(b"\0"),
-    )))(input)
+        nom::bytes::complete::tag(&b"\n"[..]),
+        nom::bytes::complete::tag(&b"\0"[..]),
+    )))
+    .parse(input)
 }
 
 fn take_base64_chunk(input: &[u8]) -> Res<&[u8], &[u8]> {
     let (input, encoded_data) = nom::error::context(
         "Get base64 encoded chunk",
         nom::bytes::complete::take_while1(is_base64),
-    )(input)?;
+    )
+    .parse(input)?;
     let (input, byte) = peek_newline_or_nullbyte(input)?;
     if byte == *b"\0" {
         return Ok((input, encoded_data));
@@ -247,20 +250,23 @@ fn take_base64_chunks(input: &[u8]) -> Res<&[u8], Vec<&[u8]>> {
     let (input, (base64data, _)) = nom::error::context(
         "Get all base64 encoded chunks",
         nom::multi::many_till(take_base64_chunk, peek_nullbyte),
-    )(input)?;
+    )
+    .parse(input)?;
     Ok((input, base64data))
 }
 
 fn decode_base64_chunks(
     encoded_chunks: Vec<&[u8]>,
-) -> Result<Vec<u8>, nom::Err<nom::error::VerboseError<&[u8]>>> {
+) -> Result<Vec<u8>, nom::Err<nom_language::error::VerboseError<&[u8]>>> {
     let mut decoded_data = Vec::new();
     for &chunk in &encoded_chunks {
         if chunk.len() > 72 {
-            return Err(nom::Err::Error(nom::error::VerboseError::from_error_kind(
-                chunk,
-                nom::error::ErrorKind::LengthValue,
-            )));
+            return Err(nom::Err::Error(
+                nom_language::error::VerboseError::from_error_kind(
+                    chunk,
+                    nom::error::ErrorKind::LengthValue,
+                ),
+            ));
         }
         let mut buf = [0; 54];
         // We can use the unchecked decoding variant here, because we already ensured that the
@@ -276,7 +282,7 @@ fn decode_base64_chunks(
                 .decode_slice_unchecked(v.as_slice(), &mut buf);
         }
         let num_bytes = res.map_err(|_| {
-            nom::Err::Error(nom::error::VerboseError::from_error_kind(
+            nom::Err::Error(nom_language::error::VerboseError::from_error_kind(
                 chunk,
                 nom::error::ErrorKind::Verify,
             ))
@@ -288,7 +294,7 @@ fn decode_base64_chunks(
 }
 
 fn take_marker_name(input: &[u8]) -> Res<&[u8], &str> {
-    let (input, _) = nom::combinator::not(nom::bytes::complete::tag(b"\0"))(input)?;
+    let (input, _) = nom::combinator::not(nom::bytes::complete::tag(&b"\0"[..])).parse(input)?;
     let (input, name) = take_utf8(input)?;
     if name.is_empty() {
         return Err(nom::Err::Incomplete(nom::Needed::Unknown));
@@ -299,14 +305,14 @@ fn take_marker_name(input: &[u8]) -> Res<&[u8], &str> {
 /// Returns a [`Marker`] parsed from the input slice.
 fn take_marker(input: &[u8]) -> Res<&[u8], Marker> {
     let (input, name) = take_marker_name(input)?;
-    let (input, data) = nom::multi::length_data(nom::number::complete::be_u32)(input)?;
+    let (input, data) = nom::multi::length_data(nom::number::complete::be_u32).parse(input)?;
 
     let (_, marker) = match name {
-        "BPMLOCK" => nom::combinator::all_consuming(take_bpmlock_marker)(data)?,
-        "COLOR" => nom::combinator::all_consuming(take_color_marker)(data)?,
-        "CUE" => nom::combinator::all_consuming(take_cue_marker)(data)?,
-        "LOOP" => nom::combinator::all_consuming(take_loop_marker)(data)?,
-        "FLIP" => nom::combinator::all_consuming(take_flip_marker)(data)?,
+        "BPMLOCK" => nom::combinator::all_consuming(take_bpmlock_marker).parse(data)?,
+        "COLOR" => nom::combinator::all_consuming(take_color_marker).parse(data)?,
+        "CUE" => nom::combinator::all_consuming(take_cue_marker).parse(data)?,
+        "LOOP" => nom::combinator::all_consuming(take_loop_marker).parse(data)?,
+        "FLIP" => nom::combinator::all_consuming(take_flip_marker).parse(data)?,
         _ => (
             input,
             Marker::Unknown(UnknownMarker {
@@ -352,7 +358,7 @@ fn take_cue_marker(input: &[u8]) -> Res<&[u8], Marker> {
     let (input, position) = take_position(input)?;
     let (input, _) = nom::bytes::complete::tag(NULL)(input)?;
     let (input, color) = take_color(input)?;
-    let (input, _) = nom::bytes::complete::tag(b"\x00\x00")(input)?;
+    let (input, _) = nom::bytes::complete::tag(&b"\x00\x00"[..])(input)?;
     let (input, label) = take_utf8(input)?;
     let marker = Cue {
         index,
@@ -374,7 +380,7 @@ fn take_loop_marker(input: &[u8]) -> Res<&[u8], Marker> {
     let end_position = super::generic::Position {
         millis: end_position_millis,
     };
-    let (input, _) = nom::bytes::complete::tag(b"\xff\xff\xff\xff")(input)?;
+    let (input, _) = nom::bytes::complete::tag(&b"\xff\xff\xff\xff"[..])(input)?;
     let (input, _) = nom::bytes::complete::tag(NULL)(input)?;
     let (input, color) = take_color(input)?;
     let (input, _) = nom::bytes::complete::tag(NULL)(input)?;
@@ -398,7 +404,8 @@ fn take_flip_marker(input: &[u8]) -> Res<&[u8], Marker> {
     let (input, label) = take_utf8(input)?;
     let (input, is_loop) = take_bool(input)?;
     let (input, actions) =
-        nom::multi::length_count(nom::number::complete::be_u32, take_flip_marker_action)(input)?;
+        nom::multi::length_count(nom::number::complete::be_u32, take_flip_marker_action)
+            .parse(input)?;
     let marker = Flip {
         index,
         is_enabled,
@@ -414,10 +421,10 @@ fn take_flip_marker(input: &[u8]) -> Res<&[u8], Marker> {
 /// Each action starts with a header that contains its type and length.
 fn take_flip_marker_action(input: &[u8]) -> Res<&[u8], FlipAction> {
     let (input, id) = nom::number::complete::u8(input)?;
-    let (input, data) = nom::multi::length_data(nom::number::complete::be_u32)(input)?;
+    let (input, data) = nom::multi::length_data(nom::number::complete::be_u32).parse(input)?;
     let (_, action) = match id {
-        0 => nom::combinator::all_consuming(take_flip_marker_action_jump)(data)?,
-        1 => nom::combinator::all_consuming(take_flip_marker_action_censor)(data)?,
+        0 => nom::combinator::all_consuming(take_flip_marker_action_jump).parse(data)?,
+        1 => nom::combinator::all_consuming(take_flip_marker_action_censor).parse(data)?,
         _ => (
             input,
             FlipAction::Unknown(UnknownFlipAction {
@@ -454,7 +461,7 @@ fn take_flip_marker_action_censor(input: &[u8]) -> Res<&[u8], FlipAction> {
 
 fn parse_markers2_content(input: &[u8]) -> Res<&[u8], Markers2Content> {
     let (input, version) = take_version(input)?;
-    let (input, markers) = nom::multi::many0(take_marker)(input)?;
+    let (input, markers) = nom::multi::many0(take_marker).parse(input)?;
 
     Ok((input, Markers2Content { version, markers }))
 }
@@ -463,7 +470,8 @@ fn take_nullbytes(input: &[u8]) -> Res<&[u8], &[u8]> {
     nom::error::context(
         "Take nullbytes",
         nom::bytes::complete::take_while(|x| x == 0),
-    )(input)
+    )
+    .parse(input)
 }
 
 fn take_markers2(input: &[u8]) -> Res<&[u8], Markers2> {
