@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 use crate::error::Error;
-use crate::util::Res;
+use crate::util::{Res, parse_all};
 use nom::Parser;
 use std::path::PathBuf;
 
@@ -279,6 +279,6 @@ fn take_fields(input: &[u8]) -> Res<&[u8], Vec<Field>> {
 }
 
 pub fn parse(input: &[u8]) -> Result<Vec<Field>, Error> {
-    let (_, fields) = nom::combinator::all_consuming(take_fields).parse(input)?;
+    let fields = parse_all(take_fields, input)?;
     Ok(fields)
 }

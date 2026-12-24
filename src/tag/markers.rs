@@ -18,7 +18,7 @@ use super::generic::{Position, Version};
 use super::serato32;
 use super::util::{take_color, take_version, write_color, write_version};
 use crate::error::Error;
-use crate::util::{NULL, Res};
+use crate::util::{NULL, Res, parse_all};
 use nom::Parser;
 use nom::error::ParseError;
 use std::io;
@@ -119,7 +119,7 @@ impl Tag for Markers {
     const NAME: &'static str = "Serato Markers_";
 
     fn parse(input: &[u8]) -> Result<Self, Error> {
-        let (_, autotags) = nom::combinator::all_consuming(take_markers).parse(input)?;
+        let autotags = parse_all(take_markers, input)?;
         Ok(autotags)
     }
 
@@ -134,11 +134,9 @@ impl mp4::MP4Tag for Markers {
     const MP4_ATOM_FREEFORM_NAME: &'static str = "markers";
 
     fn parse_mp4(input: &[u8]) -> Result<Self, Error> {
-        let (_, encoded) =
-            nom::combinator::all_consuming(super::format::enveloped::take_base64_with_newline)
-                .parse(input)?;
+        let encoded = parse_all(super::format::enveloped::take_base64_with_newline, input)?;
         let content = super::format::enveloped::envelope_decode_with_name(encoded, Self::NAME)?;
-        let (_, markers) = nom::combinator::all_consuming(take_markers_mp4).parse(&content)?;
+        let markers = parse_all(take_markers_mp4, &content)?;
         Ok(markers)
     }
 
@@ -172,19 +170,7 @@ pub enum MarkerType {
 /// Returns a bool parsed from the next input byte.
 ///
 /// This function returns `false` if the byte is `0x00`, else `true`.
-///
-/// # Example
-/// ```
-/// use triseratops::tag::markers::take_bool;
-/// use nom::Err;
-/// use nom::error::{Error, ErrorKind};
-///
-/// assert_eq!(take_bool(&[0x00]), Ok((&[][..], false)));
-/// assert_eq!(take_bool(&[0x01]), Ok((&[][..], true)));
-/// assert!(take_bool(&[0xAB, 0x00, 0x01]).is_err());
-/// assert!(take_bool(&[]).is_err());
-/// ```
-pub fn take_bool(input: &[u8]) -> Res<&[u8], bool> {
+pub(crate) fn take_bool(input: &[u8]) -> Res<&[u8], bool> {
     let (input, position_prefix) = nom::number::complete::u8(input)?;
     match position_prefix {
         0x00 => Ok((input, false)),
@@ -193,6 +179,14 @@ pub fn take_bool(input: &[u8]) -> Res<&[u8], bool> {
             nom_language::error::VerboseError::from_error_kind(input, nom::error::ErrorKind::Tag),
         )),
     }
+}
+
+#[test]
+fn test_take_bool() {
+    assert_eq!(take_bool(&[0x00]), Ok((&[][..], false)));
+    assert_eq!(take_bool(&[0x01]), Ok((&[][..], true)));
+    assert!(take_bool(&[0xAB, 0x00, 0x01]).is_err());
+    assert!(take_bool(&[]).is_err());
 }
 
 /// Returns a bool parsed from the next input byte that indicates if the following marker position
@@ -230,7 +224,7 @@ fn test_take_has_position() {
 ///
 /// Uses `take_has_position` internally to determine if the position is set, then either returns
 /// the position as `Some` or ensures the that "no position" constant is used and returns `None`.
-pub fn take_position(input: &[u8]) -> Res<&[u8], Option<Position>> {
+pub(crate) fn take_position(input: &[u8]) -> Res<&[u8], Option<Position>> {
     if input.len() < 5 {
         return Err(nom::Err::Error(
             nom_language::error::VerboseError::from_error_kind(input, nom::error::ErrorKind::Digit),
