@@ -27,7 +27,7 @@ fn main() -> Result<(), triseratops::error::Error> {
     for subcrate in subcrates {
         let subcrate_tracks: Vec<_> = library.subcrate(&subcrate)?.collect();
         println!();
-        print!("Subcrate: {} ({} tracks)", &subcrate, subcrate_tracks.len());
+        print!("Subcrate: {} ({} tracks)", subcrate, subcrate_tracks.len());
         println!("{subcrate_tracks:#?}");
     }
 

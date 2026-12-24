@@ -236,7 +236,7 @@ fn take_base64_chunk(input: &[u8]) -> Res<&[u8], &[u8]> {
         nom::bytes::complete::take_while1(is_base64),
     )(input)?;
     let (input, byte) = peek_newline_or_nullbyte(input)?;
-    if byte == [b'\0'] {
+    if byte == *b"\0" {
         return Ok((input, encoded_data));
     }
     let (input, _) = nom::number::complete::u8(input)?;
