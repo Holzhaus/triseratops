@@ -92,7 +92,7 @@
 <a href=#92 id=92 data-nosnippet>92</a>
 <a href=#93 id=93 data-nosnippet>93</a><span class="doccomment">/// Returns an [`Autotags` struct] parsed from input slice.
 <a href=#94 id=94 data-nosnippet>94</a></span><span class="kw">fn </span>take_autotags(input: <span class="kw-2">&amp;</span>[u8]) -&gt; Res&lt;<span class="kw-2">&amp;</span>[u8], Autotags&gt; {
-<a href=#95 id=95 data-nosnippet>95</a>    <span class="kw">let </span>(input, version) = take_version(input).unwrap();
+<a href=#95 id=95 data-nosnippet>95</a>    <span class="kw">let </span>(input, version) = take_version(input)<span class="question-mark">?</span>;
 <a href=#96 id=96 data-nosnippet>96</a>    <span class="kw">let </span>(input, bpm) = take_double_str(input)<span class="question-mark">?</span>;
 <a href=#97 id=97 data-nosnippet>97</a>    <span class="kw">let </span>(input, auto_gain) = take_double_str(input)<span class="question-mark">?</span>;
 <a href=#98 id=98 data-nosnippet>98</a>    <span class="kw">let </span>(input, gain_db) = take_double_str(input)<span class="question-mark">?</span>;
@@ -123,4 +123,10 @@
 <a href=#123 id=123 data-nosnippet>123</a>    bytes_written += write_double_str(writer, autotags.gain_db, <span class="number">3</span>)<span class="question-mark">?</span>;
 <a href=#124 id=124 data-nosnippet>124</a>    <span class="prelude-val">Ok</span>(bytes_written)
 <a href=#125 id=125 data-nosnippet>125</a>}
+<a href=#126 id=126 data-nosnippet>126</a>
+<a href=#127 id=127 data-nosnippet>127</a><span class="attr">#[test]
+<a href=#128 id=128 data-nosnippet>128</a></span><span class="kw">fn </span>test_take_autotags_incomplete() {
+<a href=#129 id=129 data-nosnippet>129</a>    <span class="macro">assert!</span>(take_autotags(<span class="kw-2">&amp;</span>[]).is_err());
+<a href=#130 id=130 data-nosnippet>130</a>    <span class="macro">assert!</span>(take_autotags(<span class="kw-2">&amp;</span>[<span class="number">0x01</span>]).is_err());
+<a href=#131 id=131 data-nosnippet>131</a>}
 </code></pre></div></section></main></body></html>
