@@ -8,9 +8,31 @@
 
 //! Various helper utilities for simplify parsing.
 
+use crate::error::Error;
+use nom::Parser;
 use nom::bytes::complete::take_until;
 
 pub(crate) type Res<T, U> = nom::IResult<T, U, nom_language::error::VerboseError<T>>;
+
+/// Runs the parser on the whole input and converts `nom` errors into [`Error`].
+///
+/// Returns an error if the parser does not consume all of the input.
+pub(crate) fn parse_all<'a, T>(
+    parser: impl FnMut(&'a [u8]) -> Res<&'a [u8], T>,
+    input: &'a [u8],
+) -> Result<T, Error> {
+    nom::combinator::all_consuming(parser)
+        .parse(input)
+        .map(|(_, value)| value)
+        .map_err(Error::from_nom)
+}
+
+#[test]
+fn test_parse_all() {
+    assert_eq!(parse_all(take_utf8, &[0x41, 0x42, 0x00]).unwrap(), "AB");
+    assert!(parse_all(take_utf8, &[0x41, 0x42, 0x00, 0x43]).is_err());
+    assert!(parse_all(take_utf8, &[0x41, 0x42]).is_err());
+}
 
 pub(crate) const NULL: &[u8] = &[0x00];
 

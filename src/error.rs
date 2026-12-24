@@ -8,6 +8,8 @@
 
 //! Error types and helper functions.
 
+use nom_language::error::{VerboseError, VerboseErrorKind};
+
 /// Error enumerates all possible errors returned by this library.
 #[derive(thiserror::Error, Debug)]
 pub enum Error {
@@ -19,14 +21,12 @@ pub enum Error {
     #[error("Unsupported tag format")]
     UnsupportedTagFormat,
 
-    /// Represents an generic parse error.
-    #[error("Incomplete parse error")]
-    ParseIncomplete(nom::Needed),
-
-    /// Represents an generic parse error.
-    #[error("Nom parse error")]
+    /// Represents a parse error with details about what went wrong.
+    #[error("Verbose parse error")]
     VerboseParseError {
-        errors: Vec<(Vec<u8>, nom_language::error::VerboseErrorKind)>,
+        /// The remaining input at the point of failure and the kind of each error, starting with
+        /// the innermost one.
+        errors: Vec<(Vec<u8>, ParseErrorKind)>,
     },
 
     /// Represents decode error.
@@ -58,25 +58,73 @@ pub enum Error {
     IOError(#[from] std::io::Error),
 }
 
-fn map_err(
-    item: (&[u8], nom_language::error::VerboseErrorKind),
-) -> (Vec<u8>, nom_language::error::VerboseErrorKind) {
-    let (data, kind) = item;
-    (data.to_owned(), kind)
+/// Describes a single entry of [`Error::VerboseParseError`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ParseErrorKind {
+    /// Describes what was being parsed when the error occurred.
+    Context(&'static str),
+
+    /// The given character was expected.
+    Char(char),
+
+    /// Human-readable description of the parsing step that failed.
+    ///
+    /// The text is meant for diagnostics only and may change between releases.
+    Parser(String),
 }
 
-impl From<nom::Err<nom_language::error::VerboseError<&[u8]>>> for Error {
-    fn from(e: nom::Err<nom_language::error::VerboseError<&[u8]>>) -> Self {
-        match e {
-            nom::Err::Error(err) => {
-                let errors = err.errors.into_iter().map(map_err).collect();
-                Error::VerboseParseError { errors }
-            }
-            nom::Err::Failure(err) => {
-                let errors = err.errors.into_iter().map(map_err).collect();
-                Error::VerboseParseError { errors }
-            }
-            nom::Err::Incomplete(_needed) => Error::ParseError,
+impl ParseErrorKind {
+    fn from_nom(kind: VerboseErrorKind) -> Self {
+        match kind {
+            VerboseErrorKind::Context(context) => Self::Context(context),
+            VerboseErrorKind::Char(chr) => Self::Char(chr),
+            VerboseErrorKind::Nom(kind) => Self::Parser(kind.description().to_owned()),
         }
     }
+}
+
+impl Error {
+    /// Converts an error returned by a `nom` parser.
+    ///
+    /// This is deliberately not a `From` implementation, because that would make `nom` types part
+    /// of the public API.
+    pub(crate) fn from_nom(error: nom::Err<VerboseError<&[u8]>>) -> Self {
+        match error {
+            nom::Err::Error(err) | nom::Err::Failure(err) => {
+                let errors = err
+                    .errors
+                    .into_iter()
+                    .map(|(data, kind)| (data.to_owned(), ParseErrorKind::from_nom(kind)))
+                    .collect();
+                Self::VerboseParseError { errors }
+            }
+            nom::Err::Incomplete(_needed) => Self::ParseError,
+        }
+    }
+}
+
+#[test]
+fn test_from_nom() {
+    use nom::error::ErrorKind;
+
+    let error = Error::from_nom(nom::Err::Error(VerboseError {
+        errors: vec![
+            (&[0x01][..], VerboseErrorKind::Nom(ErrorKind::Tag)),
+            (&[0x00, 0x01][..], VerboseErrorKind::Context("header")),
+        ],
+    }));
+    let Error::VerboseParseError { errors } = error else {
+        panic!("unexpected error: {error:?}");
+    };
+    assert_eq!(
+        errors,
+        vec![
+            (vec![0x01], ParseErrorKind::Parser("Tag".to_owned())),
+            (vec![0x00, 0x01], ParseErrorKind::Context("header")),
+        ]
+    );
+
+    let error = Error::from_nom(nom::Err::Incomplete(nom::Needed::Unknown));
+    assert!(matches!(error, Error::ParseError));
 }

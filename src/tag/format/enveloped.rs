@@ -10,15 +10,14 @@
 
 use super::Tag;
 use crate::error::Error;
-use crate::util::{Res, take_utf8};
+use crate::util::{Res, parse_all, take_utf8};
 use base64::Engine;
-use nom::Parser;
 use std::io;
 use std::io::Cursor;
 
 pub trait EnvelopedTag: Tag {
     fn parse_enveloped(input: &[u8]) -> Result<Self, Error> {
-        let (_, encoded) = nom::combinator::all_consuming(take_base64_with_newline).parse(input)?;
+        let encoded = parse_all(take_base64_with_newline, input)?;
         let content = envelope_decode_with_name(encoded, Self::NAME)?;
         Self::parse(&content)
     }
@@ -32,8 +31,9 @@ pub trait EnvelopedTag: Tag {
 }
 
 pub fn parse_envelope(input: &[u8]) -> Result<(&str, &[u8]), Error> {
-    let (input, _) = nom::bytes::complete::tag(&b"application/octet-stream\x00\x00"[..])(input)?;
-    let (input, name) = take_utf8(input)?;
+    let (input, _) = nom::bytes::complete::tag(&b"application/octet-stream\x00\x00"[..])(input)
+        .map_err(Error::from_nom)?;
+    let (input, name) = take_utf8(input).map_err(Error::from_nom)?;
     Ok((name, input))
 }
 
@@ -47,7 +47,7 @@ pub fn is_newline(byte: u8) -> bool {
     byte == b'\n'
 }
 
-pub fn take_base64_with_newline(input: &[u8]) -> Res<&[u8], &[u8]> {
+pub(crate) fn take_base64_with_newline(input: &[u8]) -> Res<&[u8], &[u8]> {
     nom::bytes::complete::take_while(|b| is_base64(b) || is_newline(b))(input)
 }
 

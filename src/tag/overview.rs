@@ -14,7 +14,7 @@ use super::format::{Tag, enveloped, flac, id3, mp4};
 use super::generic::Version;
 use super::util::{take_version, write_version};
 use crate::error::Error;
-use crate::util::Res;
+use crate::util::{Res, parse_all};
 use nom::Parser;
 use std::io;
 
@@ -46,7 +46,7 @@ impl Tag for Overview {
     const NAME: &'static str = "Serato Overview";
 
     fn parse(input: &[u8]) -> Result<Self, Error> {
-        let (_, overview) = nom::combinator::all_consuming(take_overview).parse(input)?;
+        let overview = parse_all(take_overview, input)?;
         Ok(overview)
     }
 

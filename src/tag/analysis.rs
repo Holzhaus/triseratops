@@ -11,7 +11,7 @@ use super::format::{Tag, enveloped, flac, id3, mp4, ogg};
 use super::generic::Version;
 use super::util::{take_version, write_version};
 use crate::error::Error;
-use crate::util::{Res, parse_utf8};
+use crate::util::{Res, parse_all, parse_utf8};
 use nom::Parser;
 use nom::error::ParseError;
 use std::io;
@@ -113,12 +113,12 @@ fn take_analysis_ogg(input: &[u8]) -> Res<&[u8], Analysis> {
 }
 
 pub fn parse_analysis(input: &[u8]) -> Result<Analysis, Error> {
-    let (_, analysis) = nom::combinator::all_consuming(take_analysis).parse(input)?;
+    let analysis = parse_all(take_analysis, input)?;
     Ok(analysis)
 }
 
 pub fn parse_analysis_ogg(input: &[u8]) -> Result<Analysis, Error> {
-    let (_, analysis) = nom::combinator::all_consuming(take_analysis_ogg).parse(input)?;
+    let analysis = parse_all(take_analysis_ogg, input)?;
     Ok(analysis)
 }
 

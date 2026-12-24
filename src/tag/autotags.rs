@@ -16,7 +16,7 @@ use super::format::mp4;
 use super::generic::Version;
 use super::util::{take_version, write_version};
 use crate::error::Error;
-use crate::util::{Res, take_until_nullbyte};
+use crate::util::{Res, parse_all, take_until_nullbyte};
 use nom::Parser;
 use std::io;
 
@@ -52,7 +52,7 @@ impl Tag for Autotags {
     const NAME: &'static str = "Serato Autotags";
 
     fn parse(input: &[u8]) -> Result<Self, Error> {
-        let (_, autotags) = nom::combinator::all_consuming(take_autotags).parse(input)?;
+        let autotags = parse_all(take_autotags, input)?;
         Ok(autotags)
     }
 

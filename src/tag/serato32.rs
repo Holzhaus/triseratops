@@ -84,18 +84,7 @@ pub const fn encode(dec1: u8, dec2: u8, dec3: u8) -> (u8, u8, u8, u8) {
 }
 
 /// Returns a 3-byte tuple decoded from the first 4 input bytes.
-///
-/// # Example
-/// ```
-/// use triseratops::tag::serato32::take;
-/// use nom::Err;
-/// use nom::error::{Error, ErrorKind};
-///
-/// assert_eq!(take(&[0x00, 0x00, 0x01, 0x4C]), Ok((&[][..], (0x00, 0x00, 0xCC))));
-/// assert_eq!(take(&[0x00, 0x00, 0x01, 0x4C, 0x7F]), Ok((&[0x07F][..], (0x00, 0x00, 0xCC))));
-/// assert!(take(&[0x00, 0x00, 0x01]).is_err());
-/// ```
-pub fn take(input: &[u8]) -> Res<&[u8], (u8, u8, u8)> {
+pub(crate) fn take(input: &[u8]) -> Res<&[u8], (u8, u8, u8)> {
     let (input, bytes) = nom::bytes::complete::take(4usize)(input)?;
     let (bytes, byte1) = u8(bytes)?;
     let (bytes, byte2) = u8(bytes)?;
@@ -105,6 +94,19 @@ pub fn take(input: &[u8]) -> Res<&[u8], (u8, u8, u8)> {
     Ok((input, value))
 }
 
+#[test]
+fn test_take() {
+    assert_eq!(
+        take(&[0x00, 0x00, 0x01, 0x4C]),
+        Ok((&[][..], (0x00, 0x00, 0xCC)))
+    );
+    assert_eq!(
+        take(&[0x00, 0x00, 0x01, 0x4C, 0x7F]),
+        Ok((&[0x07F][..], (0x00, 0x00, 0xCC)))
+    );
+    assert!(take(&[0x00, 0x00, 0x01]).is_err());
+}
+
 pub fn write(writer: &mut impl io::Write, data: (u8, u8, u8)) -> Result<usize, Error> {
     let (in1, in2, in3) = data;
     let (byte1, byte2, byte3, byte4) = encode(in1, in2, in3);
@@ -112,22 +114,37 @@ pub fn write(writer: &mut impl io::Write, data: (u8, u8, u8)) -> Result<usize, E
 }
 
 /// Returns a `Color` decoded from the first 4 input bytes.
-///
-/// # Example
-/// ```
-/// use triseratops::tag::color::Color;
-/// use triseratops::tag::serato32::take_color;
-/// use nom::Err;
-/// use nom::error::{Error, ErrorKind};
-///
-/// assert_eq!(take_color(&[0x00, 0x00, 0x01, 0x4C]), Ok((&[][..], Color { red: 0x00, green: 0x00, blue: 0xCC})));
-/// assert_eq!(take_color(&[0x00, 0x00, 0x01, 0x4C, 0x7F]), Ok((&[0x07F][..], Color { red: 0x00, green: 0x00, blue: 0xCC})));
-/// assert!(take_color(&[0x00, 0x00, 0x01]).is_err());
-/// ```
-pub fn take_color(input: &[u8]) -> Res<&[u8], Color> {
+pub(crate) fn take_color(input: &[u8]) -> Res<&[u8], Color> {
     let (input, (red, green, blue)) = take(input)?;
     let color = Color { red, green, blue };
     Ok((input, color))
+}
+
+#[test]
+fn test_take_color() {
+    assert_eq!(
+        take_color(&[0x00, 0x00, 0x01, 0x4C]),
+        Ok((
+            &[][..],
+            Color {
+                red: 0x00,
+                green: 0x00,
+                blue: 0xCC
+            }
+        ))
+    );
+    assert_eq!(
+        take_color(&[0x00, 0x00, 0x01, 0x4C, 0x7F]),
+        Ok((
+            &[0x07F][..],
+            Color {
+                red: 0x00,
+                green: 0x00,
+                blue: 0xCC
+            }
+        ))
+    );
+    assert!(take_color(&[0x00, 0x00, 0x01]).is_err());
 }
 
 pub fn write_color(writer: &mut impl io::Write, color: Color) -> Result<usize, Error> {
@@ -137,21 +154,20 @@ pub fn write_color(writer: &mut impl io::Write, color: Color) -> Result<usize, E
 /// Returns a `u32` decoded from the first 4 input bytes.
 ///
 /// The first 8 bits are always 0.
-///
-/// # Example
-/// ```
-/// use triseratops::tag::serato32::take_u32;
-/// use nom::Err;
-/// use nom::error::{Error, ErrorKind};
-///
-/// assert_eq!(take_u32(&[0x00, 0x00, 0x01, 0x4C]), Ok((&[][..], 0x0000CC)));
-/// assert_eq!(take_u32(&[0x00, 0x00, 0x01, 0x4C, 0x7F]), Ok((&[0x07F][..], 0x0000CC)));
-/// assert!(take_u32(&[0x00, 0x00, 0x01]).is_err());
-/// ```
-pub fn take_u32(input: &[u8]) -> Res<&[u8], u32> {
+pub(crate) fn take_u32(input: &[u8]) -> Res<&[u8], u32> {
     let (input, (a, b, c)) = take(input)?;
     let value = (a as u32) << 16 | (b as u32) << 8 | c as u32;
     Ok((input, value))
+}
+
+#[test]
+fn test_take_u32() {
+    assert_eq!(take_u32(&[0x00, 0x00, 0x01, 0x4C]), Ok((&[][..], 0x0000CC)));
+    assert_eq!(
+        take_u32(&[0x00, 0x00, 0x01, 0x4C, 0x7F]),
+        Ok((&[0x07F][..], 0x0000CC))
+    );
+    assert!(take_u32(&[0x00, 0x00, 0x01]).is_err());
 }
 
 pub fn write_u32(writer: &mut impl io::Write, value: u32) -> Result<usize, Error> {

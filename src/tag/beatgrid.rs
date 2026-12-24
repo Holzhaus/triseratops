@@ -12,7 +12,7 @@ use super::format::{Tag, enveloped, flac, id3, mp4};
 use super::generic::Version;
 use super::util::{take_version, write_version};
 use crate::error::Error;
-use crate::util::Res;
+use crate::util::{Res, parse_all};
 use nom::Parser;
 use std::io;
 
@@ -72,7 +72,7 @@ impl Tag for Beatgrid {
     const NAME: &'static str = "Serato BeatGrid";
 
     fn parse(input: &[u8]) -> Result<Self, Error> {
-        let (_, autotags) = nom::combinator::all_consuming(take_beatgrid).parse(input)?;
+        let autotags = parse_all(take_beatgrid, input)?;
         Ok(autotags)
     }
 

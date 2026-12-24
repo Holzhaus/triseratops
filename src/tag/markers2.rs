@@ -22,7 +22,7 @@ use super::generic::{
 };
 use super::util::{take_color, take_version, write_color, write_version};
 use crate::error::Error;
-use crate::util::{NULL, Res, take_utf8};
+use crate::util::{NULL, Res, parse_all, take_utf8};
 use base64::Engine;
 use nom::Parser;
 use nom::error::ParseError;
@@ -155,7 +155,7 @@ impl Tag for Markers2 {
     const NAME: &'static str = "Serato Markers2";
 
     fn parse(input: &[u8]) -> Result<Self, Error> {
-        let (_, autotags) = nom::combinator::all_consuming(take_markers2).parse(input)?;
+        let autotags = parse_all(take_markers2, input)?;
         Ok(autotags)
     }
 
@@ -219,12 +219,12 @@ fn is_base64(chr: u8) -> bool {
 }
 
 /// Returns a nullbyte from the input slice (non-consuming).
-pub fn peek_nullbyte(input: &[u8]) -> Res<&[u8], &[u8]> {
+pub(crate) fn peek_nullbyte(input: &[u8]) -> Res<&[u8], &[u8]> {
     nom::combinator::peek(nom::bytes::complete::tag(&b"\0"[..])).parse(input)
 }
 
 /// Returns a nullbyte or newline character from the input slice (non-consuming).
-pub fn peek_newline_or_nullbyte(input: &[u8]) -> Res<&[u8], &[u8]> {
+pub(crate) fn peek_newline_or_nullbyte(input: &[u8]) -> Res<&[u8], &[u8]> {
     nom::combinator::peek(nom::branch::alt((
         nom::bytes::complete::tag(&b"\n"[..]),
         nom::bytes::complete::tag(&b"\0"[..]),
