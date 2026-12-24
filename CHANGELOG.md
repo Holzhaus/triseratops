@@ -2,28 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.0.4](https://github.com/Holzhaus/triseratops/compare/v0.0.3...v0.0.4) - 2026-12-24
+## [0.1.0](https://github.com/Holzhaus/triseratops/compare/v0.0.3...v0.1.0) - 2026-12-24
 
-### Bug Fixes
+### License
 
-- fixup! ci(dependabot): Use dependabot for automatic updates
+- Relicense from AGPL 3.0 to MPL 2.0
 
 ### Dependencies
 
-- *(deps)* Bump actions/checkout from 2 to 4
-- *(deps)* Bump actions/setup-python from 2 to 5
-- *(deps)* Bump peaceiris/actions-gh-pages from 3 to 4
-- *(deps)* Update thiserror requirement from 1 to 2
-- *(deps)* Update `base64` to 0.22
-- *(deps)* Add `Cargo.lock`
-- *(deps)* Bump rust-lang/crates-io-auth-action from 1.0.1 to 1.0.2
-- *(deps)* Bump actions/upload-artifact from 4 to 5
-- *(deps)* Bump rust-toolchain from 1.90 to 1.91
-- *(deps)* Bump rust-lang/crates-io-auth-action from 1.0.2 to 1.0.3
-- *(deps)* Bump actions/checkout from 5 to 6
-- *(deps)* pin dependencies ([#49](https://github.com/Holzhaus/triseratops/pull/49))
-- *(deps)* update rust crate thiserror to v2.0.21 ([#50](https://github.com/Holzhaus/triseratops/pull/50))
-- *(deps)* update rust crate textwrap to v0.16.4 ([#55](https://github.com/Holzhaus/triseratops/pull/55))
+- Update `base64` to 0.22
+- Update `thiserror` to 2
+
+### Miscellaneous
+
+- Update to Rust edition 2024, which requires Rust 1.85 or newer
 
 ## [0.0.3] - 2023-11-30
 

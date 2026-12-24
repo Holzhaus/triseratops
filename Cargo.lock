@@ -348,7 +348,7 @@ dependencies = [
 
 [[package]]
 name = "triseratops"
-version = "0.0.4"
+version = "0.1.0"
 dependencies = [
  "base64",
  "id3",
