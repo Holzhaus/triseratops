@@ -13,7 +13,7 @@ exclude = [".*", "/release-plz.toml", "/renovate.json"]
 
 [dependencies]
 nom = "7"
-base64 = "0.22"
+base64 = "0.23"
 thiserror = "2"
 
 [dev-dependencies]
