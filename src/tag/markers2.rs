@@ -263,7 +263,6 @@ fn decode_base64_chunks(
             )));
         }
         let mut buf = [0; 54];
-        // TODO: Add proper error handling here
         // We can use the unchecked decoding variant here, because we already ensured that the
         // chunk is not longer than 72 characters (which means that the result can not exceed 54
         // bytes.
@@ -276,7 +275,12 @@ fn decode_base64_chunks(
             res = base64::engine::general_purpose::STANDARD_NO_PAD
                 .decode_slice_unchecked(v.as_slice(), &mut buf);
         }
-        let num_bytes = res.unwrap();
+        let num_bytes = res.map_err(|_| {
+            nom::Err::Error(nom::error::VerboseError::from_error_kind(
+                chunk,
+                nom::error::ErrorKind::Verify,
+            ))
+        })?;
         decoded_data.extend_from_slice(&buf[..num_bytes]);
     }
 
@@ -707,4 +711,17 @@ fn write_flip_marker_action_censor(
     bytes_written += writer.write(&end_position_seconds.to_be_bytes())?;
     bytes_written += writer.write(&speed_factor.to_be_bytes())?;
     Ok(bytes_written)
+}
+
+#[test]
+fn test_decode_base64_chunks_invalid() {
+    // The unused bits of the last symbol are not zero.
+    assert!(decode_base64_chunks(vec![b"An"]).is_err());
+}
+
+#[test]
+fn test_parse_invalid_base64() {
+    use super::format::id3::ID3Tag;
+
+    assert!(Markers2::parse_id3(b"\x01\x01An\0").is_err());
 }
