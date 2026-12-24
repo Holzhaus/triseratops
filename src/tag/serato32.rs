@@ -40,6 +40,7 @@
 use super::color::Color;
 use crate::error::Error;
 use crate::util::Res;
+use nom::Parser;
 use nom::number::complete::u8;
 use std::io;
 
@@ -99,7 +100,7 @@ pub fn take(input: &[u8]) -> Res<&[u8], (u8, u8, u8)> {
     let (bytes, byte1) = u8(bytes)?;
     let (bytes, byte2) = u8(bytes)?;
     let (bytes, byte3) = u8(bytes)?;
-    let (_, byte4) = nom::combinator::all_consuming(u8)(bytes)?;
+    let (_, byte4) = nom::combinator::all_consuming(u8).parse(bytes)?;
     let value = decode(byte1, byte2, byte3, byte4);
     Ok((input, value))
 }

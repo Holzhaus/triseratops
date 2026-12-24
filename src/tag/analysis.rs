@@ -12,6 +12,7 @@ use super::generic::Version;
 use super::util::{take_version, write_version};
 use crate::error::Error;
 use crate::util::{Res, parse_utf8};
+use nom::Parser;
 use nom::error::ParseError;
 use std::io;
 
@@ -77,19 +78,20 @@ fn take_ascii_u8(input: &[u8]) -> Res<&[u8], u8> {
     let (input, ascii_number) = nom::error::context(
         "take ascii integer",
         nom::bytes::complete::take_while(|b: u8| b.is_ascii_digit()),
-    )(input)?;
+    )
+    .parse(input)?;
     let (_, ascii_number) = parse_utf8(ascii_number)?;
     match ascii_number.parse::<u8>() {
         Ok(number) => Ok((input, number)),
         Err(std::num::ParseIntError { .. }) => Err(nom::Err::Error(
-            nom::error::VerboseError::from_error_kind(input, nom::error::ErrorKind::Digit),
+            nom_language::error::VerboseError::from_error_kind(input, nom::error::ErrorKind::Digit),
         )),
     }
 }
 
 /// Returns an [`Analysis` struct](Analysis) parsed from the input slice.
 fn take_analysis(input: &[u8]) -> Res<&[u8], Analysis> {
-    let (input, version) = nom::error::context("take version", take_version)(input)?;
+    let (input, version) = nom::error::context("take version", take_version).parse(input)?;
     let analysis = Analysis { version };
 
     Ok((input, analysis))
@@ -97,10 +99,13 @@ fn take_analysis(input: &[u8]) -> Res<&[u8], Analysis> {
 
 /// Returns an [`Analysis` struct](Analysis) parsed from the input slice ([MP4](mp4) version).
 fn take_analysis_ogg(input: &[u8]) -> Res<&[u8], Analysis> {
-    let (input, major) = nom::error::context("take major version", take_ascii_u8)(input)?;
-    let (input, _) =
-        nom::error::context("take version separator", nom::bytes::complete::tag(b"."))(input)?;
-    let (input, minor) = nom::error::context("take major version", take_ascii_u8)(input)?;
+    let (input, major) = nom::error::context("take major version", take_ascii_u8).parse(input)?;
+    let (input, _) = nom::error::context(
+        "take version separator",
+        nom::bytes::complete::tag(&b"."[..]),
+    )
+    .parse(input)?;
+    let (input, minor) = nom::error::context("take major version", take_ascii_u8).parse(input)?;
     let version = Version { major, minor };
 
     let analysis = Analysis { version };
@@ -108,12 +113,12 @@ fn take_analysis_ogg(input: &[u8]) -> Res<&[u8], Analysis> {
 }
 
 pub fn parse_analysis(input: &[u8]) -> Result<Analysis, Error> {
-    let (_, analysis) = nom::combinator::all_consuming(take_analysis)(input)?;
+    let (_, analysis) = nom::combinator::all_consuming(take_analysis).parse(input)?;
     Ok(analysis)
 }
 
 pub fn parse_analysis_ogg(input: &[u8]) -> Result<Analysis, Error> {
-    let (_, analysis) = nom::combinator::all_consuming(take_analysis_ogg)(input)?;
+    let (_, analysis) = nom::combinator::all_consuming(take_analysis_ogg).parse(input)?;
     Ok(analysis)
 }
 

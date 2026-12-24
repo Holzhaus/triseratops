@@ -19,6 +19,7 @@ use super::serato32;
 use super::util::{take_color, take_version, write_color, write_version};
 use crate::error::Error;
 use crate::util::{NULL, Res};
+use nom::Parser;
 use nom::error::ParseError;
 use std::io;
 use std::io::Cursor;
@@ -118,7 +119,7 @@ impl Tag for Markers {
     const NAME: &'static str = "Serato Markers_";
 
     fn parse(input: &[u8]) -> Result<Self, Error> {
-        let (_, autotags) = nom::combinator::all_consuming(take_markers)(input)?;
+        let (_, autotags) = nom::combinator::all_consuming(take_markers).parse(input)?;
         Ok(autotags)
     }
 
@@ -133,11 +134,11 @@ impl mp4::MP4Tag for Markers {
     const MP4_ATOM_FREEFORM_NAME: &'static str = "markers";
 
     fn parse_mp4(input: &[u8]) -> Result<Self, Error> {
-        let (_, encoded) = nom::combinator::all_consuming(
-            super::format::enveloped::take_base64_with_newline,
-        )(input)?;
+        let (_, encoded) =
+            nom::combinator::all_consuming(super::format::enveloped::take_base64_with_newline)
+                .parse(input)?;
         let content = super::format::enveloped::envelope_decode_with_name(encoded, Self::NAME)?;
-        let (_, markers) = nom::combinator::all_consuming(take_markers_mp4)(&content)?;
+        let (_, markers) = nom::combinator::all_consuming(take_markers_mp4).parse(&content)?;
         Ok(markers)
     }
 
@@ -188,10 +189,9 @@ pub fn take_bool(input: &[u8]) -> Res<&[u8], bool> {
     match position_prefix {
         0x00 => Ok((input, false)),
         0x01 => Ok((input, true)),
-        _ => Err(nom::Err::Error(nom::error::VerboseError::from_error_kind(
-            input,
-            nom::error::ErrorKind::Tag,
-        ))),
+        _ => Err(nom::Err::Error(
+            nom_language::error::VerboseError::from_error_kind(input, nom::error::ErrorKind::Tag),
+        )),
     }
 }
 
@@ -211,10 +211,9 @@ fn take_has_position(input: &[u8]) -> Res<&[u8], bool> {
     match position_prefix {
         0x00 => Ok((input, true)),
         0x7F => Ok((input, false)),
-        _ => Err(nom::Err::Error(nom::error::VerboseError::from_error_kind(
-            input,
-            nom::error::ErrorKind::Tag,
-        ))),
+        _ => Err(nom::Err::Error(
+            nom_language::error::VerboseError::from_error_kind(input, nom::error::ErrorKind::Tag),
+        )),
     }
 }
 
@@ -233,18 +232,18 @@ fn test_take_has_position() {
 /// the position as `Some` or ensures the that "no position" constant is used and returns `None`.
 pub fn take_position(input: &[u8]) -> Res<&[u8], Option<Position>> {
     if input.len() < 5 {
-        return Err(nom::Err::Error(nom::error::VerboseError::from_error_kind(
-            input,
-            nom::error::ErrorKind::Digit,
-        )));
+        return Err(nom::Err::Error(
+            nom_language::error::VerboseError::from_error_kind(input, nom::error::ErrorKind::Digit),
+        ));
     }
-    let (input, has_position) = nom::error::context("take has_position", take_has_position)(input)?;
+    let (input, has_position) =
+        nom::error::context("take has_position", take_has_position).parse(input)?;
     if has_position {
         let (input, millis) = serato32::take_u32(input)?;
         let position = Position { millis };
         Ok((input, Some(position)))
     } else {
-        let (input, _) = nom::bytes::complete::tag(b"\x7f\x7f\x7f\x7f")(input)?;
+        let (input, _) = nom::bytes::complete::tag(&b"\x7f\x7f\x7f\x7f"[..])(input)?;
         Ok((input, None))
     }
 }
@@ -268,10 +267,9 @@ fn take_marker_type(input: &[u8]) -> Res<&[u8], MarkerType> {
         0x00 => Ok((next_input, MarkerType::Invalid)),
         0x01 => Ok((next_input, MarkerType::Cue)),
         0x03 => Ok((next_input, MarkerType::Loop)),
-        _ => Err(nom::Err::Error(nom::error::VerboseError::from_error_kind(
-            input,
-            nom::error::ErrorKind::Tag,
-        ))),
+        _ => Err(nom::Err::Error(
+            nom_language::error::VerboseError::from_error_kind(input, nom::error::ErrorKind::Tag),
+        )),
     }
 }
 
@@ -291,15 +289,17 @@ fn test_take_marker_type() {
 /// Returns a `Marker` parsed from the input slice.
 fn take_marker(input: &[u8]) -> Res<&[u8], Marker> {
     let (input, start_position) =
-        nom::error::context("marker start position", take_position)(input)?;
-    let (input, end_position) = nom::error::context("marker end position", take_position)(input)?;
+        nom::error::context("marker start position", take_position).parse(input)?;
+    let (input, end_position) =
+        nom::error::context("marker end position", take_position).parse(input)?;
     let (input, _) = nom::error::context(
         "marker unknown bytes",
-        nom::bytes::complete::tag(b"\x00\x7F\x7F\x7F\x7F\x7F"),
-    )(input)?;
-    let (input, color) = nom::error::context("marker color", serato32::take_color)(input)?;
-    let (input, marker_type) = nom::error::context("marker type", take_marker_type)(input)?;
-    let (input, is_locked) = nom::error::context("marker locked state", take_bool)(input)?;
+        nom::bytes::complete::tag(&b"\x00\x7F\x7F\x7F\x7F\x7F"[..]),
+    )
+    .parse(input)?;
+    let (input, color) = nom::error::context("marker color", serato32::take_color).parse(input)?;
+    let (input, marker_type) = nom::error::context("marker type", take_marker_type).parse(input)?;
+    let (input, is_locked) = nom::error::context("marker locked state", take_bool).parse(input)?;
     Ok((
         input,
         Marker {
@@ -316,8 +316,8 @@ fn take_marker(input: &[u8]) -> Res<&[u8], Marker> {
 fn take_markers(input: &[u8]) -> Res<&[u8], Markers> {
     let (input, version) = take_version(input)?;
     let (input, entries) =
-        nom::multi::length_count(nom::number::complete::be_u32, take_marker)(input)?;
-    let (input, track_color) = nom::combinator::all_consuming(serato32::take_color)(input)?;
+        nom::multi::length_count(nom::number::complete::be_u32, take_marker).parse(input)?;
+    let (input, track_color) = nom::combinator::all_consuming(serato32::take_color).parse(input)?;
 
     let markers = Markers {
         version,
@@ -330,14 +330,15 @@ fn take_markers(input: &[u8]) -> Res<&[u8], Markers> {
 /// Returns a `Marker` parsed from the input slice (MP4 version).
 fn take_marker_mp4(input: &[u8]) -> Res<&[u8], Marker> {
     let (input, start_position_raw) =
-        nom::error::context("marker start position", nom::number::complete::be_u32)(input)?;
+        nom::error::context("marker start position", nom::number::complete::be_u32).parse(input)?;
     let (input, end_position_raw) =
-        nom::error::context("marker end position", nom::number::complete::be_u32)(input)?;
+        nom::error::context("marker end position", nom::number::complete::be_u32).parse(input)?;
     let (input, _) =
-        nom::error::context("marker unknown bytes", nom::bytes::complete::take(6usize))(input)?;
-    let (input, color) = nom::error::context("marker color", take_color)(input)?;
-    let (input, marker_type) = nom::error::context("marker type", take_marker_type)(input)?;
-    let (input, is_locked) = nom::error::context("marker locked state", take_bool)(input)?;
+        nom::error::context("marker unknown bytes", nom::bytes::complete::take(6usize))
+            .parse(input)?;
+    let (input, color) = nom::error::context("marker color", take_color).parse(input)?;
+    let (input, marker_type) = nom::error::context("marker type", take_marker_type).parse(input)?;
+    let (input, is_locked) = nom::error::context("marker locked state", take_bool).parse(input)?;
 
     let start_position = if start_position_raw != 0xFFFFFFFF {
         Some(Position {
@@ -370,9 +371,9 @@ fn take_marker_mp4(input: &[u8]) -> Res<&[u8], Marker> {
 fn take_markers_mp4(input: &[u8]) -> Res<&[u8], Markers> {
     let (input, version) = take_version(input)?;
     let (input, entries) =
-        nom::multi::length_count(nom::number::complete::be_u32, take_marker_mp4)(input)?;
-    let (input, _) = nom::bytes::complete::tag(b"\0")(input)?;
-    let (input, track_color) = nom::combinator::all_consuming(take_color)(input)?;
+        nom::multi::length_count(nom::number::complete::be_u32, take_marker_mp4).parse(input)?;
+    let (input, _) = nom::bytes::complete::tag(&b"\0"[..])(input)?;
+    let (input, track_color) = nom::combinator::all_consuming(take_color).parse(input)?;
 
     let markers = Markers {
         version,

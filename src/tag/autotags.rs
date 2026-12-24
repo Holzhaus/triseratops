@@ -17,6 +17,7 @@ use super::generic::Version;
 use super::util::{take_version, write_version};
 use crate::error::Error;
 use crate::util::{Res, take_until_nullbyte};
+use nom::Parser;
 use std::io;
 
 /// Represents the  `Serato AutoTags` tag.
@@ -51,7 +52,7 @@ impl Tag for Autotags {
     const NAME: &'static str = "Serato Autotags";
 
     fn parse(input: &[u8]) -> Result<Self, Error> {
-        let (_, autotags) = nom::combinator::all_consuming(take_autotags)(input)?;
+        let (_, autotags) = nom::combinator::all_consuming(take_autotags).parse(input)?;
         Ok(autotags)
     }
 
@@ -72,7 +73,7 @@ impl mp4::MP4Tag for Autotags {
 /// Returns an `f64` parsed from zero-terminated ASCII chars the input slice.
 fn take_double_str(input: &[u8]) -> Res<&[u8], f64> {
     let (input, text) = take_until_nullbyte(input)?;
-    let (_, num) = nom::combinator::all_consuming(nom::number::complete::double)(text)?;
+    let (_, num) = nom::combinator::all_consuming(nom::number::complete::double).parse(text)?;
     let (input, _) = nom::number::complete::u8(input)?;
     Ok((input, num))
 }
