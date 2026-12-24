@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.0.4](https://github.com/Holzhaus/triseratops/compare/v0.0.3...v0.0.4) - 2026-12-24
+## [0.1.0](https://github.com/Holzhaus/triseratops/compare/v0.0.3...v0.1.0) - 2026-12-24
 
 ### License
 
