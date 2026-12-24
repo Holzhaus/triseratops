@@ -250,12 +250,16 @@ impl TagContainer {
     }
 
     /// Returns the beatgrid from the [`Serato BeatGrid`](Beatgrid) tag.
+    ///
+    /// Returns `None` if there is no such tag or if its beatgrid is empty, i.e., if the track has
+    /// not been analyzed.
     #[must_use]
     pub fn beatgrid(
         &self,
     ) -> Option<(&Vec<beatgrid::NonTerminalMarker>, &beatgrid::TerminalMarker)> {
         if let Some(tag) = &self.beatgrid {
-            return Some((&tag.non_terminal_markers, &tag.terminal_marker));
+            let terminal_marker = tag.terminal_marker.as_ref()?;
+            return Some((&tag.non_terminal_markers, terminal_marker));
         }
 
         None
