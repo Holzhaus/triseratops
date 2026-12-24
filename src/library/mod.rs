@@ -1,4 +1,4 @@
-// Copyright (c) 2023 Jan Holthuis <jan.holthuis@rub.de>
+// Copyright (c) 2026 Jan Holthuis <jan.holthuis@rub.de>
 //
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
 // of the MPL was not distributed with this file, You can obtain one at
@@ -8,6 +8,6 @@
 
 //! Parsers for the Serato library database and crates
 pub mod database;
-pub(self) mod parser;
+mod parser;
 
 pub use parser::{Library, Track};

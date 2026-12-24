@@ -1,4 +1,4 @@
-// Copyright (c) 2023 Jan Holthuis <jan.holthuis@rub.de>
+// Copyright (c) 2026 Jan Holthuis <jan.holthuis@rub.de>
 //
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
 // of the MPL was not distributed with this file, You can obtain one at
@@ -27,7 +27,7 @@ fn main() -> Result<(), triseratops::error::Error> {
     for subcrate in subcrates {
         let subcrate_tracks: Vec<_> = library.subcrate(&subcrate)?.collect();
         println!();
-        print!("Subcrate: {} ({} tracks)", &subcrate, subcrate_tracks.len());
+        print!("Subcrate: {} ({} tracks)", subcrate, subcrate_tracks.len());
         println!("{subcrate_tracks:#?}");
     }
 

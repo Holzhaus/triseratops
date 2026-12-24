@@ -1,4 +1,4 @@
-// Copyright (c) 2023 Jan Holthuis <jan.holthuis@rub.de>
+// Copyright (c) 2026 Jan Holthuis <jan.holthuis@rub.de>
 //
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
 // of the MPL was not distributed with this file, You can obtain one at
@@ -28,6 +28,10 @@ pub enum Error {
     VerboseParseError {
         errors: Vec<(Vec<u8>, nom::error::VerboseErrorKind)>,
     },
+
+    /// Represents decode error.
+    #[error("Failed to encode base64 data")]
+    Base64EncodeError { source: base64::EncodeSliceError },
 
     /// Represents decode error.
     #[error("Malformed base64 data")]

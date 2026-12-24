@@ -1,20 +1,21 @@
 [package]
 name = "triseratops"
-version = "0.0.2"
+version = "0.1.0"
 authors = ["Jan Holthuis <jan.holthuis@ruhr-uni-bochum.de>"]
 description = "The robust, in-depth Serato Parser & Serializer."
 readme = "README.md"
 repository = "https://github.com/Holzhaus/triseratops"
-license = "AGPL-3.0-or-later"
+license = "MPL-2.0"
 keywords = ["serato", "dj", "tag", "database", "parser"]
 categories = ["parser-implementations"]
-edition = "2021"
+edition = "2024"
+exclude = [".*", "/release-plz.toml", "/renovate.json"]
 
 [dependencies]
-nom = "7.1"
-base64 = "0.21"
-thiserror = "1.0"
+nom = "7"
+base64 = "0.23"
+thiserror = "2"
 
 [dev-dependencies]
-id3 = "1.8"
-textwrap = "0.16"
+id3 = "=1.16.3"
+textwrap = "=0.16.4"

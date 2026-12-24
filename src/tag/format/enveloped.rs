@@ -1,4 +1,4 @@
-// Copyright (c) 2023 Jan Holthuis <jan.holthuis@rub.de>
+// Copyright (c) 2026 Jan Holthuis <jan.holthuis@rub.de>
 //
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
 // of the MPL was not distributed with this file, You can obtain one at
@@ -8,14 +8,12 @@
 
 //! Helper for FLAC and MP4 tags
 
-use std::io;
-use std::io::Cursor;
-
-use base64::Engine as _;
-
 use super::Tag;
 use crate::error::Error;
-use crate::util::{take_utf8, Res};
+use crate::util::{Res, take_utf8};
+use base64::Engine;
+use std::io;
+use std::io::Cursor;
 
 pub trait EnvelopedTag: Tag {
     fn parse_enveloped(input: &[u8]) -> Result<Self, Error> {
@@ -52,10 +50,13 @@ pub fn take_base64_with_newline(input: &[u8]) -> Res<&[u8], &[u8]> {
     nom::bytes::complete::take_while(|b| is_base64(b) || is_newline(b))(input)
 }
 
-const BASE64_FORGIVING: base64::engine::GeneralPurpose =
+const BASE64_FORGIVING: base64::engine::general_purpose::GeneralPurpose =
     base64::engine::general_purpose::GeneralPurpose::new(
         &base64::alphabet::STANDARD,
-        base64::engine::general_purpose::NO_PAD.with_decode_allow_trailing_bits(true),
+        base64::engine::general_purpose::GeneralPurposeConfig::new()
+            .with_encode_padding(false)
+            .with_decode_allow_trailing_bits(true)
+            .with_decode_padding_mode(base64::engine::DecodePaddingMode::RequireNone),
     );
 
 pub fn base64_decode(input: &[u8]) -> Result<Vec<u8>, Error> {
@@ -75,18 +76,17 @@ pub fn base64_encode(writer: &mut impl io::Write, input: &[u8]) -> Result<usize,
     let chunks = input.chunks(54);
     let last_chunk_index = chunks.len() - 1;
     for (i, chunk) in chunks.enumerate() {
-        let mut buf = Vec::new();
-        buf.resize(72, 0);
+        let mut buf = vec![0; 72];
         let bytes_encoded = BASE64_FORGIVING
             .encode_slice(chunk, &mut buf)
-            .expect("should never fail");
+            .map_err(|e| Error::Base64EncodeError { source: e })?;
         bytes_written += writer.write(&buf[..bytes_encoded])?;
         if i == last_chunk_index {
             if bytes_encoded % 4 != 2 {
                 bytes_written += writer.write(b"A")?;
             }
         } else {
-            bytes_written += writer.write(&[b'\n'])?;
+            bytes_written += writer.write(b"\n")?;
         }
     }
     Ok(bytes_written)

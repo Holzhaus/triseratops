@@ -1,4 +1,4 @@
-// Copyright (c) 2023 Jan Holthuis <jan.holthuis@rub.de>
+// Copyright (c) 2026 Jan Holthuis <jan.holthuis@rub.de>
 //
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy
 // of the MPL was not distributed with this file, You can obtain one at
@@ -92,7 +92,7 @@
 //! - The `Serato RelVolAd` and the `Serato VidAssoc` tags haven't been reverse engineed yet, but
 //!   preliminary support has been added. For now, they just return a tag version and a byte vector.
 //! - AAC files (among others) do not store metadata in tags, and use XML files in the
-//! `_Serato_/Metadata` directory instead. No support has been added yet.
+//!   `_Serato_/Metadata` directory instead. No support has been added yet.
 //! - The cue colors stored in the metadata are *not* the same as displayed in Serato DJ Pro.
 //!   Instead, they uses the color palette from Serato DJ Into. Serato then maps them to a new
 //!   color palette. Support for converting between the two is currently missing.
@@ -110,25 +110,24 @@
 //! possible, but since this feature is still under development, the API is *not* stable yet and
 //! might change in the future.
 
-// Opt-in for allowed-by-default lints (in alphabetical order)
-// See also: <https://doc.rust-lang.org/rustc/lints>
+#![warn(unsafe_code)]
 #![warn(future_incompatible)]
 #![warn(let_underscore)]
-#![warn(missing_debug_implementations)]
-//#![warn(missing_docs)] // TODO
+#![warn(unreachable_pub)]
 #![warn(rust_2018_idioms)]
 #![warn(rust_2021_compatibility)]
-#![warn(unreachable_pub)]
-#![warn(unsafe_code)]
-#![warn(unused)]
-// Clippy lints
-//#![warn(clippy::pedantic)] // TODO
-// Additional restrictions
+#![warn(missing_debug_implementations)]
+// TODO: Add missing docs
+//#![warn(missing_docs)]
+#![warn(rustdoc::broken_intra_doc_links)]
+#![warn(clippy::all)]
 #![warn(clippy::clone_on_ref_ptr)]
-//#![warn(clippy::missing_const_for_fn)] // TODO
-// Relaxations
-#![allow(clippy::module_name_repetitions)] // OK
-#![allow(clippy::needless_pub_self)] // TODO
+#![warn(clippy::explicit_deref_methods)]
+#![warn(clippy::explicit_into_iter_loop)]
+#![warn(clippy::explicit_iter_loop)]
+#![warn(clippy::must_use_candidate)]
+#![cfg_attr(not(test), warn(clippy::panic_in_result_fn))]
+#![cfg_attr(not(debug_assertions), warn(clippy::used_underscore_binding))]
 
 pub mod error;
 pub mod library;
