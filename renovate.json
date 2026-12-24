@@ -17,6 +17,20 @@
   "vulnerabilityAlerts": {
     "automerge": true
   },
+  "rust-toolchain": {
+    "description": "Replaced by the custom manager below, because both would update the same line",
+    "enabled": false
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Rust toolchain pinned in rust-toolchain.toml, looked up as the tags of the Rust image so that it matches the version used by projects with a Dockerfile",
+      "managerFilePatterns": ["/(^|/)rust-toolchain\\.toml$/"],
+      "matchStrings": ["channel\\s*=\\s*\"(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)\""],
+      "depNameTemplate": "rust",
+      "datasourceTemplate": "docker"
+    }
+  ],
   "packageRules": [
     {
       "description": "Overrides the presets, which use other commit types for some dependencies",
