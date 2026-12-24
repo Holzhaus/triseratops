@@ -1,0 +1,33 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "Dependency updates are always chore(deps), which release-plz.toml relies on.",
+    "minimumReleaseAge gives the ecosystem time to notice broken or malicious releases; registries without release dates are proposed without waiting instead of being held back forever.",
+    "Security fixes are merged as soon as CI passes.",
+    "minimumReleaseAgePackageManagerSync makes cargo apply minimumReleaseAge to indirect dependencies too, which only lock file maintenance updates."
+  ],
+  "extends": ["config:best-practices"],
+  "semanticCommits": "enabled",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgePackageManagerSync": true,
+  "lockFileMaintenance": {
+    "automerge": true
+  },
+  "vulnerabilityAlerts": {
+    "automerge": true
+  },
+  "packageRules": [
+    {
+      "description": "Overrides the presets, which use other commit types for some dependencies",
+      "matchPackageNames": ["*"],
+      "semanticCommitType": "chore",
+      "semanticCommitScope": "deps"
+    },
+    {
+      "description": "Merge low-risk updates once CI passes",
+      "matchUpdateTypes": ["pin", "pinDigest", "digest", "patch"],
+      "automerge": true
+    }
+  ]
+}
