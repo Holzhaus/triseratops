@@ -92,7 +92,7 @@ fn test_take_double_str() {
 
 /// Returns an [`Autotags` struct] parsed from input slice.
 fn take_autotags(input: &[u8]) -> Res<&[u8], Autotags> {
-    let (input, version) = take_version(input).unwrap();
+    let (input, version) = take_version(input)?;
     let (input, bpm) = take_double_str(input)?;
     let (input, auto_gain) = take_double_str(input)?;
     let (input, gain_db) = take_double_str(input)?;
@@ -122,4 +122,10 @@ pub fn write_autotags(writer: &mut impl io::Write, autotags: &Autotags) -> Resul
     bytes_written += write_double_str(writer, autotags.auto_gain, 3)?;
     bytes_written += write_double_str(writer, autotags.gain_db, 3)?;
     Ok(bytes_written)
+}
+
+#[test]
+fn test_take_autotags_incomplete() {
+    assert!(take_autotags(&[]).is_err());
+    assert!(take_autotags(&[0x01]).is_err());
 }
