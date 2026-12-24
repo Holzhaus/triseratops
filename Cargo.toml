@@ -17,5 +17,5 @@ base64 = "0.22"
 thiserror = "2"
 
 [dev-dependencies]
-id3 = "1"
-textwrap = "0.16"
+id3 = "=1.16.3"
+textwrap = "=0.16.2"
