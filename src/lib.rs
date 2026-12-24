@@ -111,6 +111,9 @@
 //! might change in the future.
 
 #![warn(unsafe_code)]
+#![warn(future_incompatible)]
+#![warn(let_underscore)]
+#![warn(unreachable_pub)]
 #![warn(rust_2018_idioms)]
 #![warn(rust_2021_compatibility)]
 #![warn(missing_debug_implementations)]
@@ -118,6 +121,7 @@
 //#![warn(missing_docs)]
 #![warn(rustdoc::broken_intra_doc_links)]
 #![warn(clippy::all)]
+#![warn(clippy::clone_on_ref_ptr)]
 #![warn(clippy::explicit_deref_methods)]
 #![warn(clippy::explicit_into_iter_loop)]
 #![warn(clippy::explicit_iter_loop)]
