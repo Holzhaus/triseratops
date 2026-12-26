@@ -69,8 +69,8 @@
 <a href=#69 id=69 data-nosnippet>69</a>    /// If this is `None`, [`non_terminal_markers`](Self::non_terminal_markers) has to be empty, too.
 <a href=#70 id=70 data-nosnippet>70</a>    /// Otherwise, writing the tag fails with [`Error::MissingTerminalMarker`].
 <a href=#71 id=71 data-nosnippet>71</a>    </span><span class="kw">pub </span>terminal_marker: <span class="prelude-ty">Option</span>&lt;TerminalMarker&gt;,
-<a href=#72 id=72 data-nosnippet>72</a>    <span class="doccomment">/// A single footer byte that is apparently random (?).
-<a href=#73 id=73 data-nosnippet>73</a>    </span><span class="kw">pub </span>footer: u8,
+<a href=#72 id=72 data-nosnippet>72</a>    <span class="doccomment">/// A single footer byte that is apparently random (?), or `None` if the tag ends without one.
+<a href=#73 id=73 data-nosnippet>73</a>    </span><span class="kw">pub </span>footer: <span class="prelude-ty">Option</span>&lt;u8&gt;,
 <a href=#74 id=74 data-nosnippet>74</a>}
 <a href=#75 id=75 data-nosnippet>75</a>
 <a href=#76 id=76 data-nosnippet>76</a><span class="kw">impl </span>Tag <span class="kw">for </span>Beatgrid {
@@ -167,72 +167,75 @@
 <a href=#167 id=167 data-nosnippet>167</a></span><span class="kw">fn </span>take_beatgrid(input: <span class="kw-2">&amp;</span>[u8]) -&gt; Res&lt;<span class="kw-2">&amp;</span>[u8], Beatgrid&gt; {
 <a href=#168 id=168 data-nosnippet>168</a>    <span class="kw">let </span>(input, version) = take_version(input)<span class="question-mark">?</span>;
 <a href=#169 id=169 data-nosnippet>169</a>    <span class="kw">let </span>(input, (non_terminal_markers, terminal_marker)) = take_markers(input)<span class="question-mark">?</span>;
-<a href=#170 id=170 data-nosnippet>170</a>    <span class="kw">let </span>(input, footer) = nom::number::complete::u8(input)<span class="question-mark">?</span>;
-<a href=#171 id=171 data-nosnippet>171</a>
-<a href=#172 id=172 data-nosnippet>172</a>    <span class="kw">let </span>beatgrid = Beatgrid {
-<a href=#173 id=173 data-nosnippet>173</a>        version,
-<a href=#174 id=174 data-nosnippet>174</a>        non_terminal_markers,
-<a href=#175 id=175 data-nosnippet>175</a>        terminal_marker,
-<a href=#176 id=176 data-nosnippet>176</a>        footer,
-<a href=#177 id=177 data-nosnippet>177</a>    };
-<a href=#178 id=178 data-nosnippet>178</a>    <span class="prelude-val">Ok</span>((input, beatgrid))
-<a href=#179 id=179 data-nosnippet>179</a>}
-<a href=#180 id=180 data-nosnippet>180</a>
-<a href=#181 id=181 data-nosnippet>181</a><span class="kw">pub fn </span>write_non_terminal_marker(
-<a href=#182 id=182 data-nosnippet>182</a>    writer: <span class="kw-2">&amp;mut </span><span class="kw">impl </span>io::Write,
-<a href=#183 id=183 data-nosnippet>183</a>    marker: <span class="kw-2">&amp;</span>NonTerminalMarker,
-<a href=#184 id=184 data-nosnippet>184</a>) -&gt; <span class="prelude-ty">Result</span>&lt;usize, Error&gt; {
-<a href=#185 id=185 data-nosnippet>185</a>    <span class="kw">let </span><span class="kw-2">mut </span>bytes_written = writer.write(<span class="kw-2">&amp;</span>marker.position.to_be_bytes())<span class="question-mark">?</span>;
-<a href=#186 id=186 data-nosnippet>186</a>    bytes_written += writer.write(<span class="kw-2">&amp;</span>marker.beats_till_next_marker.to_be_bytes())<span class="question-mark">?</span>;
-<a href=#187 id=187 data-nosnippet>187</a>    <span class="prelude-val">Ok</span>(bytes_written)
-<a href=#188 id=188 data-nosnippet>188</a>}
-<a href=#189 id=189 data-nosnippet>189</a>
-<a href=#190 id=190 data-nosnippet>190</a><span class="kw">pub fn </span>write_terminal_marker(
-<a href=#191 id=191 data-nosnippet>191</a>    writer: <span class="kw-2">&amp;mut </span><span class="kw">impl </span>io::Write,
-<a href=#192 id=192 data-nosnippet>192</a>    marker: <span class="kw-2">&amp;</span>TerminalMarker,
-<a href=#193 id=193 data-nosnippet>193</a>) -&gt; <span class="prelude-ty">Result</span>&lt;usize, Error&gt; {
-<a href=#194 id=194 data-nosnippet>194</a>    <span class="kw">let </span><span class="kw-2">mut </span>bytes_written = writer.write(<span class="kw-2">&amp;</span>marker.position.to_be_bytes())<span class="question-mark">?</span>;
-<a href=#195 id=195 data-nosnippet>195</a>    bytes_written += writer.write(<span class="kw-2">&amp;</span>marker.bpm.to_be_bytes())<span class="question-mark">?</span>;
-<a href=#196 id=196 data-nosnippet>196</a>    <span class="prelude-val">Ok</span>(bytes_written)
-<a href=#197 id=197 data-nosnippet>197</a>}
-<a href=#198 id=198 data-nosnippet>198</a>
-<a href=#199 id=199 data-nosnippet>199</a><span class="kw">pub fn </span>write_beatgrid(writer: <span class="kw-2">&amp;mut </span><span class="kw">impl </span>io::Write, beatgrid: <span class="kw-2">&amp;</span>Beatgrid) -&gt; <span class="prelude-ty">Result</span>&lt;usize, Error&gt; {
-<a href=#200 id=200 data-nosnippet>200</a>    <span class="comment">// The last marker is always parsed as the terminal one, so non-terminal markers can't be stored
-<a href=#201 id=201 data-nosnippet>201</a>    // without it.
-<a href=#202 id=202 data-nosnippet>202</a>    </span><span class="kw">if </span>beatgrid.terminal_marker.is_none() &amp;&amp; !beatgrid.non_terminal_markers.is_empty() {
-<a href=#203 id=203 data-nosnippet>203</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(Error::MissingTerminalMarker);
-<a href=#204 id=204 data-nosnippet>204</a>    }
-<a href=#205 id=205 data-nosnippet>205</a>
-<a href=#206 id=206 data-nosnippet>206</a>    <span class="kw">let </span><span class="kw-2">mut </span>bytes_written = write_version(writer, beatgrid.version)<span class="question-mark">?</span>;
-<a href=#207 id=207 data-nosnippet>207</a>    <span class="kw">let </span>num_markers =
-<a href=#208 id=208 data-nosnippet>208</a>        beatgrid.non_terminal_markers.len() <span class="kw">as </span>u32 + u32::from(beatgrid.terminal_marker.is_some());
-<a href=#209 id=209 data-nosnippet>209</a>    bytes_written += writer.write(<span class="kw-2">&amp;</span>num_markers.to_be_bytes())<span class="question-mark">?</span>;
-<a href=#210 id=210 data-nosnippet>210</a>    <span class="kw">for </span>marker <span class="kw">in </span><span class="kw-2">&amp;</span>beatgrid.non_terminal_markers {
-<a href=#211 id=211 data-nosnippet>211</a>        bytes_written += write_non_terminal_marker(writer, marker)<span class="question-mark">?</span>;
-<a href=#212 id=212 data-nosnippet>212</a>    }
-<a href=#213 id=213 data-nosnippet>213</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(marker) = <span class="kw-2">&amp;</span>beatgrid.terminal_marker {
-<a href=#214 id=214 data-nosnippet>214</a>        bytes_written += write_terminal_marker(writer, marker)<span class="question-mark">?</span>;
-<a href=#215 id=215 data-nosnippet>215</a>    }
-<a href=#216 id=216 data-nosnippet>216</a>    bytes_written += writer.write(<span class="kw-2">&amp;</span>[beatgrid.footer])<span class="question-mark">?</span>;
-<a href=#217 id=217 data-nosnippet>217</a>    <span class="prelude-val">Ok</span>(bytes_written)
-<a href=#218 id=218 data-nosnippet>218</a>}
-<a href=#219 id=219 data-nosnippet>219</a>
-<a href=#220 id=220 data-nosnippet>220</a><span class="attr">#[test]
-<a href=#221 id=221 data-nosnippet>221</a></span><span class="kw">fn </span>test_write_beatgrid_missing_terminal_marker() {
-<a href=#222 id=222 data-nosnippet>222</a>    <span class="kw">let </span>beatgrid = Beatgrid {
-<a href=#223 id=223 data-nosnippet>223</a>        version: Version { major: <span class="number">1</span>, minor: <span class="number">0 </span>},
-<a href=#224 id=224 data-nosnippet>224</a>        non_terminal_markers: <span class="macro">vec!</span>[NonTerminalMarker {
-<a href=#225 id=225 data-nosnippet>225</a>            position: <span class="number">0.5</span>,
-<a href=#226 id=226 data-nosnippet>226</a>            beats_till_next_marker: <span class="number">4</span>,
-<a href=#227 id=227 data-nosnippet>227</a>        }],
-<a href=#228 id=228 data-nosnippet>228</a>        terminal_marker: <span class="prelude-val">None</span>,
-<a href=#229 id=229 data-nosnippet>229</a>        footer: <span class="number">0</span>,
-<a href=#230 id=230 data-nosnippet>230</a>    };
-<a href=#231 id=231 data-nosnippet>231</a>    <span class="kw">let </span><span class="kw-2">mut </span>output = Vec::new();
-<a href=#232 id=232 data-nosnippet>232</a>    <span class="macro">assert!</span>(<span class="macro">matches!</span>(
-<a href=#233 id=233 data-nosnippet>233</a>        write_beatgrid(<span class="kw-2">&amp;mut </span>output, <span class="kw-2">&amp;</span>beatgrid),
-<a href=#234 id=234 data-nosnippet>234</a>        <span class="prelude-val">Err</span>(Error::MissingTerminalMarker)
-<a href=#235 id=235 data-nosnippet>235</a>    ));
-<a href=#236 id=236 data-nosnippet>236</a>    <span class="macro">assert!</span>(output.is_empty());
-<a href=#237 id=237 data-nosnippet>237</a>}
+<a href=#170 id=170 data-nosnippet>170</a>    <span class="comment">// Some files lack the footer byte.
+<a href=#171 id=171 data-nosnippet>171</a>    </span><span class="kw">let </span>(input, footer) = nom::combinator::opt(nom::number::complete::u8).parse(input)<span class="question-mark">?</span>;
+<a href=#172 id=172 data-nosnippet>172</a>
+<a href=#173 id=173 data-nosnippet>173</a>    <span class="kw">let </span>beatgrid = Beatgrid {
+<a href=#174 id=174 data-nosnippet>174</a>        version,
+<a href=#175 id=175 data-nosnippet>175</a>        non_terminal_markers,
+<a href=#176 id=176 data-nosnippet>176</a>        terminal_marker,
+<a href=#177 id=177 data-nosnippet>177</a>        footer,
+<a href=#178 id=178 data-nosnippet>178</a>    };
+<a href=#179 id=179 data-nosnippet>179</a>    <span class="prelude-val">Ok</span>((input, beatgrid))
+<a href=#180 id=180 data-nosnippet>180</a>}
+<a href=#181 id=181 data-nosnippet>181</a>
+<a href=#182 id=182 data-nosnippet>182</a><span class="kw">pub fn </span>write_non_terminal_marker(
+<a href=#183 id=183 data-nosnippet>183</a>    writer: <span class="kw-2">&amp;mut </span><span class="kw">impl </span>io::Write,
+<a href=#184 id=184 data-nosnippet>184</a>    marker: <span class="kw-2">&amp;</span>NonTerminalMarker,
+<a href=#185 id=185 data-nosnippet>185</a>) -&gt; <span class="prelude-ty">Result</span>&lt;usize, Error&gt; {
+<a href=#186 id=186 data-nosnippet>186</a>    <span class="kw">let </span><span class="kw-2">mut </span>bytes_written = writer.write(<span class="kw-2">&amp;</span>marker.position.to_be_bytes())<span class="question-mark">?</span>;
+<a href=#187 id=187 data-nosnippet>187</a>    bytes_written += writer.write(<span class="kw-2">&amp;</span>marker.beats_till_next_marker.to_be_bytes())<span class="question-mark">?</span>;
+<a href=#188 id=188 data-nosnippet>188</a>    <span class="prelude-val">Ok</span>(bytes_written)
+<a href=#189 id=189 data-nosnippet>189</a>}
+<a href=#190 id=190 data-nosnippet>190</a>
+<a href=#191 id=191 data-nosnippet>191</a><span class="kw">pub fn </span>write_terminal_marker(
+<a href=#192 id=192 data-nosnippet>192</a>    writer: <span class="kw-2">&amp;mut </span><span class="kw">impl </span>io::Write,
+<a href=#193 id=193 data-nosnippet>193</a>    marker: <span class="kw-2">&amp;</span>TerminalMarker,
+<a href=#194 id=194 data-nosnippet>194</a>) -&gt; <span class="prelude-ty">Result</span>&lt;usize, Error&gt; {
+<a href=#195 id=195 data-nosnippet>195</a>    <span class="kw">let </span><span class="kw-2">mut </span>bytes_written = writer.write(<span class="kw-2">&amp;</span>marker.position.to_be_bytes())<span class="question-mark">?</span>;
+<a href=#196 id=196 data-nosnippet>196</a>    bytes_written += writer.write(<span class="kw-2">&amp;</span>marker.bpm.to_be_bytes())<span class="question-mark">?</span>;
+<a href=#197 id=197 data-nosnippet>197</a>    <span class="prelude-val">Ok</span>(bytes_written)
+<a href=#198 id=198 data-nosnippet>198</a>}
+<a href=#199 id=199 data-nosnippet>199</a>
+<a href=#200 id=200 data-nosnippet>200</a><span class="kw">pub fn </span>write_beatgrid(writer: <span class="kw-2">&amp;mut </span><span class="kw">impl </span>io::Write, beatgrid: <span class="kw-2">&amp;</span>Beatgrid) -&gt; <span class="prelude-ty">Result</span>&lt;usize, Error&gt; {
+<a href=#201 id=201 data-nosnippet>201</a>    <span class="comment">// The last marker is always parsed as the terminal one, so non-terminal markers can't be stored
+<a href=#202 id=202 data-nosnippet>202</a>    // without it.
+<a href=#203 id=203 data-nosnippet>203</a>    </span><span class="kw">if </span>beatgrid.terminal_marker.is_none() &amp;&amp; !beatgrid.non_terminal_markers.is_empty() {
+<a href=#204 id=204 data-nosnippet>204</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(Error::MissingTerminalMarker);
+<a href=#205 id=205 data-nosnippet>205</a>    }
+<a href=#206 id=206 data-nosnippet>206</a>
+<a href=#207 id=207 data-nosnippet>207</a>    <span class="kw">let </span><span class="kw-2">mut </span>bytes_written = write_version(writer, beatgrid.version)<span class="question-mark">?</span>;
+<a href=#208 id=208 data-nosnippet>208</a>    <span class="kw">let </span>num_markers =
+<a href=#209 id=209 data-nosnippet>209</a>        beatgrid.non_terminal_markers.len() <span class="kw">as </span>u32 + u32::from(beatgrid.terminal_marker.is_some());
+<a href=#210 id=210 data-nosnippet>210</a>    bytes_written += writer.write(<span class="kw-2">&amp;</span>num_markers.to_be_bytes())<span class="question-mark">?</span>;
+<a href=#211 id=211 data-nosnippet>211</a>    <span class="kw">for </span>marker <span class="kw">in </span><span class="kw-2">&amp;</span>beatgrid.non_terminal_markers {
+<a href=#212 id=212 data-nosnippet>212</a>        bytes_written += write_non_terminal_marker(writer, marker)<span class="question-mark">?</span>;
+<a href=#213 id=213 data-nosnippet>213</a>    }
+<a href=#214 id=214 data-nosnippet>214</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(marker) = <span class="kw-2">&amp;</span>beatgrid.terminal_marker {
+<a href=#215 id=215 data-nosnippet>215</a>        bytes_written += write_terminal_marker(writer, marker)<span class="question-mark">?</span>;
+<a href=#216 id=216 data-nosnippet>216</a>    }
+<a href=#217 id=217 data-nosnippet>217</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(footer) = beatgrid.footer {
+<a href=#218 id=218 data-nosnippet>218</a>        bytes_written += writer.write(<span class="kw-2">&amp;</span>[footer])<span class="question-mark">?</span>;
+<a href=#219 id=219 data-nosnippet>219</a>    }
+<a href=#220 id=220 data-nosnippet>220</a>    <span class="prelude-val">Ok</span>(bytes_written)
+<a href=#221 id=221 data-nosnippet>221</a>}
+<a href=#222 id=222 data-nosnippet>222</a>
+<a href=#223 id=223 data-nosnippet>223</a><span class="attr">#[test]
+<a href=#224 id=224 data-nosnippet>224</a></span><span class="kw">fn </span>test_write_beatgrid_missing_terminal_marker() {
+<a href=#225 id=225 data-nosnippet>225</a>    <span class="kw">let </span>beatgrid = Beatgrid {
+<a href=#226 id=226 data-nosnippet>226</a>        version: Version { major: <span class="number">1</span>, minor: <span class="number">0 </span>},
+<a href=#227 id=227 data-nosnippet>227</a>        non_terminal_markers: <span class="macro">vec!</span>[NonTerminalMarker {
+<a href=#228 id=228 data-nosnippet>228</a>            position: <span class="number">0.5</span>,
+<a href=#229 id=229 data-nosnippet>229</a>            beats_till_next_marker: <span class="number">4</span>,
+<a href=#230 id=230 data-nosnippet>230</a>        }],
+<a href=#231 id=231 data-nosnippet>231</a>        terminal_marker: <span class="prelude-val">None</span>,
+<a href=#232 id=232 data-nosnippet>232</a>        footer: <span class="prelude-val">None</span>,
+<a href=#233 id=233 data-nosnippet>233</a>    };
+<a href=#234 id=234 data-nosnippet>234</a>    <span class="kw">let </span><span class="kw-2">mut </span>output = Vec::new();
+<a href=#235 id=235 data-nosnippet>235</a>    <span class="macro">assert!</span>(<span class="macro">matches!</span>(
+<a href=#236 id=236 data-nosnippet>236</a>        write_beatgrid(<span class="kw-2">&amp;mut </span>output, <span class="kw-2">&amp;</span>beatgrid),
+<a href=#237 id=237 data-nosnippet>237</a>        <span class="prelude-val">Err</span>(Error::MissingTerminalMarker)
+<a href=#238 id=238 data-nosnippet>238</a>    ));
+<a href=#239 id=239 data-nosnippet>239</a>    <span class="macro">assert!</span>(output.is_empty());
+<a href=#240 id=240 data-nosnippet>240</a>}
 </code></pre></div></section></main></body></html>
