@@ -53,6 +53,10 @@ pub enum Error {
     #[error("No tag data available")]
     NoTagDataAvailable,
 
+    /// Happens when trying to write a beatgrid that has non-terminal markers but no terminal one.
+    #[error("Beatgrid has non-terminal markers but no terminal marker")]
+    MissingTerminalMarker,
+
     /// Represents all other cases of `std::io::Error`.
     #[error(transparent)]
     IOError(#[from] std::io::Error),
