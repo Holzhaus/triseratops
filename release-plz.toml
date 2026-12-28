@@ -9,6 +9,8 @@ git_release_enable = false
 release_always = false
 # Changes to docs or CI alone are not worth a release. Dependency updates are, because users only
 # get changed version requirements with a release.
+# Dev-dependency updates are committed as chore(dev-deps) instead (see renovate.json), which neither
+# matches here nor in commit_parsers.
 release_commits = "^(feat|fix|perf|refactor|revert|chore\\(deps\\))[(!:]?"
 pr_name = "chore(release): Release v{{ version }}"
 
