@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.1](https://github.com/Holzhaus/triseratops/compare/v0.2.0...v0.2.1) - 2027-01-01
+
+### Dependencies
+
+- *(deps)* update rust docker tag to v1.101
+
 ## [0.2.0](https://github.com/Holzhaus/triseratops/compare/v0.1.0...v0.2.0) - 2026-12-26
 
 ### Bug Fixes
